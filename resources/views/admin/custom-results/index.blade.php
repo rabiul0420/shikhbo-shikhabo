@@ -44,7 +44,7 @@
                                         <td>{{ $attempt->customExam->title }}</td>
                                         <td>{{ $attempt->customExam->academicClass->name }}</td>
                                         <td>{{ $attempt->customExam->subject->name }}</td>
-                                        <td>{{ $attempt->customExam->chapter->display_name }}</td>
+                                        <td>{{ $attempt->customExam->chapter_names }}</td>
                                         <td>{{ $attempt->customExam->question_count }}</td>
                                         <td>{{ $attempt->score }} / {{ $attempt->total_marks }}</td>
                                         <td>{{ optional($attempt->submitted_at)->format('M d, Y h:i A') }}</td>

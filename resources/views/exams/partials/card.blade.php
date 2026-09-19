@@ -7,7 +7,7 @@
     <div class="exam-meta">
         <div class="exam-meta-item">
             <span>Chapter</span>
-            <strong>{{ $exam->chapter->display_name }}</strong>
+            <strong>{{ $exam->chapter_names }}</strong>
         </div>
         <div class="exam-meta-item">
             <span>Questions</span>
@@ -15,11 +15,11 @@
         </div>
         <div class="exam-meta-item">
             <span>Starts</span>
-            <strong>{{ $exam->starts_at ? $exam->starts_at->format('M d, Y') : 'Not scheduled' }}</strong>
+            <strong>{{ $exam->starts_at ? $exam->starts_at->format('M d, Y') : 'Any time' }}</strong>
         </div>
         <div class="exam-meta-item">
             <span>Deadline</span>
-            <strong>{{ $exam->ends_at ? $exam->ends_at->format('M d, Y') : 'Not scheduled' }}</strong>
+            <strong>{{ $exam->ends_at ? $exam->ends_at->format('M d, Y') : 'No deadline' }}</strong>
         </div>
         <div class="exam-meta-item">
             <span>Duration</span>

@@ -8,6 +8,8 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\Subject;
 use App\Models\Admin;
+use App\Support\ExamChapters;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -74,7 +76,7 @@ class ExamController extends Controller
                         ->orWhere('third_prize', 'like', "%{$search}%")
                         ->orWhereHas('academicClass', fn (Builder $query) => $query->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('subject', fn (Builder $query) => $query->where('name', 'like', "%{$search}%"))
-                        ->orWhereHas('chapter', fn (Builder $query) => $query->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('chapters', fn (Builder $query) => $query->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('creator', fn (Builder $query) => $query->where('name', 'like', "%{$search}%"));
                 });
             })
@@ -104,7 +106,7 @@ class ExamController extends Controller
                 'title' => e($exam->title),
                 'academic_class' => e($exam->academicClass->name ?? '-'),
                 'subject' => e($exam->subject->name ?? '-'),
-                'chapter' => e($exam->chapter->display_name ?? '-'),
+                'chapter' => e($exam->chapter_names),
                 'schedule' => $this->scheduleHtml($exam),
                 'duration' => $exam->duration_minutes ? e($exam->duration_minutes . ' mins') : '-',
                 'offer' => $this->offerHtml($exam),
@@ -126,6 +128,7 @@ class ExamController extends Controller
                 'academic_class_id' => $exam->academic_class_id,
                 'subject_id' => $exam->subject_id,
                 'chapter_id' => $exam->chapter_id,
+                'chapter_ids' => $exam->selectedChapterIds(),
                 'starts_at' => optional($exam->starts_at)->format('Y-m-d'),
                 'ends_at' => optional($exam->ends_at)->format('Y-m-d'),
                 'duration_minutes' => $exam->duration_minutes,
@@ -141,7 +144,7 @@ class ExamController extends Controller
 
     public function questionOptions(Request $request): JsonResponse
     {
-        $data = $request->validate([
+        $data = $request->validate(ExamChapters::rules($request, $request->input('academic_class_id')) + [
             'academic_class_id' => ['required', 'integer', 'exists:academic_classes,id'],
             'subject_id' => [
                 'required',
@@ -149,14 +152,14 @@ class ExamController extends Controller
                 Rule::exists('academic_class_subject', 'subject_id')
                     ->where('academic_class_id', $request->input('academic_class_id')),
             ],
-            'chapter_id' => ['required', 'integer', 'exists:chapters,id'],
+
         ]);
 
         $questions = Question::query()
             ->select(['id', 'question_text'])
             ->where('academic_class_id', $data['academic_class_id'])
             ->where('subject_id', $data['subject_id'])
-            ->where('chapter_id', $data['chapter_id'])
+            ->whereIn('chapter_id', $data['chapter_ids'])
             ->latest()
             ->get()
             ->map(fn (Question $question) => [
@@ -173,7 +176,7 @@ class ExamController extends Controller
             'question_selection_mode' => $request->input('question_selection_mode', 'manual'),
         ]);
 
-        $data = $request->validate([
+        $data = $request->validate(ExamChapters::rules($request, $request->input('academic_class_id')) + [
             'title' => ['required', 'string', 'max:255'],
             'academic_class_id' => ['required', 'exists:academic_classes,id'],
             'subject_id' => [
@@ -181,9 +184,9 @@ class ExamController extends Controller
                 Rule::exists('academic_class_subject', 'subject_id')
                     ->where('academic_class_id', $request->input('academic_class_id')),
             ],
-            'chapter_id' => ['required', 'exists:chapters,id'],
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date', 'after_or_equal:starts_at'],
+
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', Rule::when($request->filled('starts_at'), 'after_or_equal:starts_at')],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'first_prize' => ['nullable', 'string', 'max:255'],
             'second_prize' => ['nullable', 'string', 'max:255'],
@@ -196,26 +199,26 @@ class ExamController extends Controller
 
         $academicClass = AcademicClass::findOrFail($data['academic_class_id']);
         $subject = Subject::findOrFail($data['subject_id']);
-        $chapter = Chapter::query()
-            ->whereKey($data['chapter_id'])
+        $chapters = Chapter::query()
+            ->whereKey($data['chapter_ids'])
             ->where('academic_class_id', $academicClass->id)
             ->where('subject_id', $subject->id)
-            ->first();
+            ->get();
 
-        if (! $chapter) {
+        if ($chapters->count() !== count($data['chapter_ids'])) {
             throw ValidationException::withMessages([
                 'chapter_id' => 'Selected class and subject অনুযায়ী সঠিক oddhay / chapter select করুন।',
             ]);
         }
 
         if ($data['question_selection_mode'] === 'random') {
-            $questionIds = $this->randomQuestionIds($data, $academicClass, $subject, $chapter);
+            $questionIds = $this->randomQuestionIds($data, $academicClass, $subject);
         } else {
             $questionIds = Question::query()
                 ->whereIn('id', $data['question_ids'])
                 ->where('academic_class_id', $academicClass->id)
                 ->where('subject_id', $subject->id)
-                ->where('chapter_id', $chapter->id)
+                ->whereIn('chapter_id', $data['chapter_ids'])
                 ->pluck('id');
 
             if ($questionIds->count() !== count(array_unique($data['question_ids']))) {
@@ -226,21 +229,24 @@ class ExamController extends Controller
 
         }
 
-        $exam = Exam::create([
-            'created_by' => $request->user()->id,
-            'academic_class_id' => $academicClass->id,
-            'subject_id' => $subject->id,
-            'chapter_id' => $chapter->id,
-            'title' => $data['title'],
-            'starts_at' => $data['starts_at'],
-            'ends_at' => $data['ends_at'],
-            'duration_minutes' => $data['duration_minutes'],
-            'first_prize' => $data['first_prize'] ?? null,
-            'second_prize' => $data['second_prize'] ?? null,
-            'third_prize' => $data['third_prize'] ?? null,
-        ]);
+        DB::transaction(function () use ($request, $data, $academicClass, $subject, $questionIds) {
+            $exam = Exam::create([
+                'created_by' => $request->user()->id,
+                'academic_class_id' => $academicClass->id,
+                'subject_id' => $subject->id,
+                'chapter_id' => $data['chapter_ids'][0],
+                'title' => $data['title'],
+                'starts_at' => $data['starts_at'] ?? null,
+                'ends_at' => $data['ends_at'] ?? null,
+                'duration_minutes' => $data['duration_minutes'],
+                'first_prize' => $data['first_prize'] ?? null,
+                'second_prize' => $data['second_prize'] ?? null,
+                'third_prize' => $data['third_prize'] ?? null,
+            ]);
 
-        $exam->questions()->sync($questionIds);
+            $exam->chapters()->sync($data['chapter_ids']);
+            $exam->questions()->sync($questionIds);
+        });
 
         return back()->with('status', 'Exam added.');
     }
@@ -258,7 +264,7 @@ class ExamController extends Controller
             'question_selection_mode' => $request->input('question_selection_mode', 'manual'),
         ]);
 
-        $data = $request->validate([
+        $data = $request->validate(ExamChapters::rules($request, $request->input('academic_class_id')) + [
             'title' => ['required', 'string', 'max:255'],
             'academic_class_id' => ['required', 'exists:academic_classes,id'],
             'subject_id' => [
@@ -266,9 +272,9 @@ class ExamController extends Controller
                 Rule::exists('academic_class_subject', 'subject_id')
                     ->where('academic_class_id', $request->input('academic_class_id')),
             ],
-            'chapter_id' => ['required', 'exists:chapters,id'],
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date', 'after_or_equal:starts_at'],
+
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', Rule::when($request->filled('starts_at'), 'after_or_equal:starts_at')],
             'duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'first_prize' => ['nullable', 'string', 'max:255'],
             'second_prize' => ['nullable', 'string', 'max:255'],
@@ -281,26 +287,26 @@ class ExamController extends Controller
 
         $academicClass = AcademicClass::findOrFail($data['academic_class_id']);
         $subject = Subject::findOrFail($data['subject_id']);
-        $chapter = Chapter::query()
-            ->whereKey($data['chapter_id'])
+        $chapters = Chapter::query()
+            ->whereKey($data['chapter_ids'])
             ->where('academic_class_id', $academicClass->id)
             ->where('subject_id', $subject->id)
-            ->first();
+            ->get();
 
-        if (! $chapter) {
+        if ($chapters->count() !== count($data['chapter_ids'])) {
             throw ValidationException::withMessages([
                 'chapter_id' => 'Selected class and subject অনুযায়ী সঠিক oddhay / chapter select করুন।',
             ]);
         }
 
         if ($data['question_selection_mode'] === 'random') {
-            $questionIds = $this->randomQuestionIds($data, $academicClass, $subject, $chapter);
+            $questionIds = $this->randomQuestionIds($data, $academicClass, $subject);
         } else {
             $questionIds = Question::query()
                 ->whereIn('id', $data['question_ids'])
                 ->where('academic_class_id', $academicClass->id)
                 ->where('subject_id', $subject->id)
-                ->where('chapter_id', $chapter->id)
+                ->whereIn('chapter_id', $data['chapter_ids'])
                 ->pluck('id');
 
             if ($questionIds->count() !== count(array_unique($data['question_ids']))) {
@@ -311,30 +317,33 @@ class ExamController extends Controller
 
         }
 
-        $exam->update([
-            'title' => $data['title'],
-            'academic_class_id' => $academicClass->id,
-            'subject_id' => $subject->id,
-            'chapter_id' => $chapter->id,
-            'starts_at' => $data['starts_at'],
-            'ends_at' => $data['ends_at'],
-            'duration_minutes' => $data['duration_minutes'],
-            'first_prize' => $data['first_prize'] ?? null,
-            'second_prize' => $data['second_prize'] ?? null,
-            'third_prize' => $data['third_prize'] ?? null,
-        ]);
+        DB::transaction(function () use ($exam, $data, $academicClass, $subject, $questionIds) {
+            $exam->update([
+                'title' => $data['title'],
+                'academic_class_id' => $academicClass->id,
+                'subject_id' => $subject->id,
+                'chapter_id' => $data['chapter_ids'][0],
+                'starts_at' => $data['starts_at'] ?? null,
+                'ends_at' => $data['ends_at'] ?? null,
+                'duration_minutes' => $data['duration_minutes'],
+                'first_prize' => $data['first_prize'] ?? null,
+                'second_prize' => $data['second_prize'] ?? null,
+                'third_prize' => $data['third_prize'] ?? null,
+            ]);
 
-        $exam->questions()->sync($questionIds);
+            $exam->chapters()->sync($data['chapter_ids']);
+            $exam->questions()->sync($questionIds);
+        });
 
         return back()->with('status', 'Exam updated.');
     }
 
-    private function randomQuestionIds(array $data, AcademicClass $academicClass, Subject $subject, Chapter $chapter): Collection
+    private function randomQuestionIds(array $data, AcademicClass $academicClass, Subject $subject): Collection
     {
         $questionIds = Question::query()
             ->where('academic_class_id', $academicClass->id)
             ->where('subject_id', $subject->id)
-            ->where('chapter_id', $chapter->id)
+            ->whereIn('chapter_id', $data['chapter_ids'])
             ->inRandomOrder()
             ->limit((int) $data['random_question_count'])
             ->pluck('id');
@@ -374,12 +383,12 @@ class ExamController extends Controller
 
     private function scheduleHtml(Exam $exam): string
     {
-        if (! $exam->starts_at || ! $exam->ends_at) {
-            return '<span class="muted">Not scheduled</span>';
+        if (! $exam->starts_at && ! $exam->ends_at) {
+            return '<span class="muted">All time running</span>';
         }
 
-        return '<strong>' . e($exam->starts_at->format('M d, Y')) . '</strong><br>'
-            . '<span class="muted">to ' . e($exam->ends_at->format('M d, Y')) . '</span>';
+        return '<strong>' . e($exam->starts_at?->format('M d, Y') ?? 'Any time') . '</strong><br>'
+            . '<span class="muted">to ' . e($exam->ends_at?->format('M d, Y') ?? 'No deadline') . '</span>';
     }
 
     private function offerHtml(Exam $exam): string

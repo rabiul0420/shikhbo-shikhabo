@@ -1,6 +1,6 @@
 @extends('layouts.app', [
     'title' => $exam->title . ' | ' . ($exam->academicClass->name ?? '') . ' Model Test',
-    'description' => $exam->title . ' — ' . ($exam->academicClass->name ?? '') . ', ' . ($exam->subject->name ?? '') . ', ' . ($exam->chapter->display_name ?? '') . '. Online BD model test practice on Bd ModelTest with schedule, duration, and instant results.',
+    'description' => $exam->title . ' — ' . ($exam->academicClass->name ?? '') . ', ' . ($exam->subject->name ?? '') . ', ' . ($exam->chapter_names ?? '') . '. Online BD model test practice on Bd ModelTest with schedule, duration, and instant results.',
     'keywords' => implode(', ', array_filter([
         $exam->title,
         ($exam->academicClass->name ?? null) . ' model test',
@@ -51,7 +51,7 @@
             <div class="row">
                 <span class="pill">{{ $exam->academicClass->name }}</span>
                 <span class="pill">{{ $exam->subject->name }}</span>
-            <span class="pill">{{ $exam->chapter->display_name }}</span>
+            <span class="pill">{{ $exam->chapter_names }}</span>
                 <span class="pill">{{ $questionCount }} questions</span>
                 <span class="pill">{{ $totalMarks }} marks</span>
                 @if ($exam->duration_minutes)
@@ -60,8 +60,8 @@
                 <span class="pill">{{ ucfirst($exam->scheduleStatus()) }}</span>
             </div>
             <p class="muted">
-                Starts: {{ $exam->starts_at ? $exam->starts_at->format('M d, Y') : 'Not scheduled' }}
-                | Deadline: {{ $exam->ends_at ? $exam->ends_at->format('M d, Y') : 'Not scheduled' }}
+                Starts: {{ $exam->starts_at ? $exam->starts_at->format('M d, Y') : 'Any time' }}
+                | Deadline: {{ $exam->ends_at ? $exam->ends_at->format('M d, Y') : 'No deadline' }}
             </p>
         </div>
         <a class="button secondary" href="{{ route('home') }}">Back</a>
@@ -109,7 +109,7 @@
                 <div class="panel-soft">
                     <h3>Exam details</h3>
                     <p class="muted">
-                        {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter->display_name }}
+                        {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter_names }}
                     </p>
                     <p class="muted">{{ $questionCount }} questions, {{ $totalMarks }} marks{{ $exam->duration_minutes ? ', ' . $exam->duration_minutes . ' minutes' : '' }}.</p>
                 </div>

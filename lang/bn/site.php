@@ -146,6 +146,8 @@ return [
         'deadline' => 'শেষ তারিখ',
         'duration' => 'সময়',
         'minutes' => ':count মিনিট',
+        'any_time' => 'যেকোনো সময়',
+        'no_deadline' => 'শেষ সময় নেই',
         'not_scheduled' => 'নির্ধারিত নয়',
         'offer' => 'অফার',
         'top_gifts' => 'টপ ৩ গিফট',

@@ -146,6 +146,8 @@ return [
         'deadline' => 'Deadline',
         'duration' => 'Duration',
         'minutes' => ':count mins',
+        'any_time' => 'Any time',
+        'no_deadline' => 'No deadline',
         'not_scheduled' => 'Not scheduled',
         'offer' => 'Offer',
         'top_gifts' => 'Top 3 gifts',

@@ -16,7 +16,7 @@
                         <h2>{{ $exam ? $exam->title . ' Results' : 'Exam Results' }}</h2>
                         @if ($exam)
                             <p class="muted">
-                            {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter->display_name }}
+                            {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter_names }}
                             </p>
                         @endif
                     </div>
@@ -71,7 +71,7 @@
                                         <td>{{ $attempt->exam->title }}</td>
                                         <td>{{ $attempt->exam->academicClass->name }}</td>
                                         <td>{{ $attempt->exam->subject->name }}</td>
-                                            <td>{{ $attempt->exam->chapter->display_name }}</td>
+                                            <td>{{ $attempt->exam->chapter_names }}</td>
                                         <td>{{ $attempt->score }} / {{ $attempt->total_marks }}</td>
                                         @if ($exam)
                                             <td>{{ $exam->prizeForPosition($attemptPositions[$attempt->id]) ?: '-' }}</td>

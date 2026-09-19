@@ -646,6 +646,7 @@ class ExampleTest extends TestCase
         $admin = Admin::factory()->create(['is_admin' => true]);
         $class = \App\Models\AcademicClass::create(['name' => 'Class 5']);
         $subject = \App\Models\Subject::create(['name' => 'Bangla']);
+        $subject->academicClasses()->attach($class);
         $chapter = \App\Models\Chapter::create([
             'academic_class_id' => $class->id,
             'subject_id' => $subject->id,
@@ -2428,6 +2429,7 @@ TEXT;
             'is_admin' => false,
         ]);
         $subject = \App\Models\Subject::create(['name' => 'Math']);
+        $subject->academicClasses()->attach($class);
         $chapter = \App\Models\Chapter::create([
             'academic_class_id' => $class->id,
             'subject_id' => $subject->id,
@@ -2534,6 +2536,7 @@ TEXT;
             'is_admin' => false,
         ]);
         $subject = \App\Models\Subject::create(['name' => 'Math']);
+        $subject->academicClasses()->attach($class);
         $chapter = \App\Models\Chapter::create([
             'academic_class_id' => $class->id,
             'subject_id' => $subject->id,

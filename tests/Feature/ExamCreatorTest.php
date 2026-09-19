@@ -15,6 +15,36 @@ class ExamCreatorTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_exam_dates_are_optional_on_create_and_update(): void
+    {
+        $admin = Admin::factory()->create(['is_admin' => true]);
+        $class = AcademicClass::create(['name' => 'Class 6']);
+        $subject = Subject::create(['name' => 'Math']);
+        $subject->academicClasses()->attach($class);
+        $chapter = Chapter::create(['academic_class_id' => $class->id, 'subject_id' => $subject->id, 'name' => 'Numbers']);
+        $attributes = ['academic_class_id' => $class->id, 'subject_id' => $subject->id, 'chapter_id' => $chapter->id];
+        $question = \App\Models\Question::create($attributes + ['question_text' => 'One plus one?', 'type' => 'mcq', 'marks' => 1]);
+        $payload = $attributes + ['title' => 'Optional schedule', 'duration_minutes' => 30, 'question_ids' => [$question->id]];
+        $this->actingAs($admin);
+
+        foreach ([[], ['starts_at' => '', 'ends_at' => ''], ['starts_at' => today()->toDateString()], ['ends_at' => today()->addDay()->toDateString()]] as $dates) {
+            $this->post(route('exams.store'), $payload + $dates)->assertSessionHasNoErrors()->assertSessionHas('status', 'Exam added.');
+            $exam = Exam::latest('id')->firstOrFail();
+            $this->assertSame('running', $exam->scheduleStatus());
+            $this->assertTrue($exam->isCurrentlyRunning());
+            $this->patch(route('exams.update', $exam), $payload + ['starts_at' => '', 'ends_at' => ''])
+                ->assertSessionHasNoErrors()->assertSessionHas('status', 'Exam updated.');
+            $this->assertNull($exam->fresh()->starts_at);
+            $this->assertNull($exam->fresh()->ends_at);
+        }
+
+        $this->getJson(route('admin.exams.data', ['status' => 'running']))->assertOk()->assertJsonPath('recordsFiltered', 4)
+            ->assertSee('All time running');
+        $invalidDates = ['starts_at' => today()->addDay()->toDateString(), 'ends_at' => today()->toDateString()];
+        $this->post(route('exams.store'), $payload + $invalidDates)->assertSessionHasErrors('ends_at');
+        $this->patch(route('exams.update', $exam), $payload + $invalidDates)->assertSessionHasErrors('ends_at');
+    }
+
     public function test_status_filter_separates_running_upcoming_and_expired_exams(): void
     {
         $admin = Admin::factory()->create(['is_admin' => true]);

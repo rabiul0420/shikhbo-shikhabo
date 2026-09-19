@@ -7,7 +7,7 @@
             <div class="row">
                 <span class="pill">{{ $customExam->academicClass->name }}</span>
                 <span class="pill">{{ $customExam->subject->name }}</span>
-                <span class="pill">{{ $customExam->chapter->display_name }}</span>
+                <span class="pill">{{ $customExam->chapter_names }}</span>
                 <span class="pill">{{ $customExam->question_count }} questions</span>
                 <span class="pill">{{ $customExam->total_marks }} marks</span>
             </div>

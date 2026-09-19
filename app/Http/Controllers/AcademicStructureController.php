@@ -218,7 +218,12 @@ class AcademicStructureController extends Controller
         }
 
         $notOwned = fn ($query) => $query->whereNull('created_by')->orWhere('created_by', '!=', $user->id);
-        $hasOtherExams = \App\Models\Exam::where($column, $id)->where($notOwned)->exists();
+        $hasOtherExams = \App\Models\Exam::where(function ($query) use ($column, $id) {
+            $query->where($column, $id);
+            if ($column === 'chapter_id') {
+                $query->orWhereHas('chapters', fn ($chapters) => $chapters->where('chapters.id', $id));
+            }
+        })->where($notOwned)->exists();
         $hasOtherQuestions = \App\Models\Question::where($column, $id)->where($notOwned)->exists();
         $hasOtherChapters = $column !== 'chapter_id'
             && Chapter::where($column, $id)->where($notOwned)->exists();

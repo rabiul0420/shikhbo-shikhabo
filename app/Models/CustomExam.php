@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CustomExam extends Model
 {
+    use \App\Models\Concerns\HasExamChapters;
+
+    protected $with = ['chapters'];
+
     protected $fillable = [
         'user_id',
         'admin_id',

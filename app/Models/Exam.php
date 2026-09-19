@@ -10,6 +10,10 @@ use Illuminate\Support\Str;
 
 class Exam extends Model
 {
+    use \App\Models\Concerns\HasExamChapters;
+
+    protected $with = ['chapters'];
+
     public function scopeVisibleToAdmin(\Illuminate\Database\Eloquent\Builder $query, Admin $user): void
     {
         if ($user->adminRole() === 'exam_manager') {
