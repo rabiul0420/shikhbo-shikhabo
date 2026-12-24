@@ -15,12 +15,19 @@ class Chapter extends Model
         'subject_id',
         'chapter_no',
         'name',
+        'priority',
     ];
 
     protected $casts = [
+        'priority' => 'integer',
         'academic_class_id' => 'integer',
         'subject_id' => 'integer',
     ];
+
+    public function scopeOrdered(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->orderBy('chapters.priority')->orderBy('chapters.chapter_no')->orderBy('chapters.name')->orderBy('chapters.id');
+    }
 
     public function getDisplayNameAttribute(): string
     {

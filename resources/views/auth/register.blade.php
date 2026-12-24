@@ -69,6 +69,28 @@
             color: var(--primary);
         }
 
+        .school-options {
+            max-height: 220px;
+            overflow-y: auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: #fff;
+            box-shadow: 0 6px 18px rgba(31, 45, 61, .12);
+        }
+        .school-options[hidden] { display: none; }
+        .school-options [role="option"] {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 400;
+            color: #2f3d4c;
+        }
+        .school-options [aria-selected="true"],
+        .school-options [role="option"]:hover {
+            background: #e8f0ff;
+            color: #1d4ed8;
+        }
+        #school-search:focus { border-color: #2563eb; outline: 2px solid #dbeafe; }
+
         @media (max-width: 620px) {
             .auth-page {
                 min-height: auto;
@@ -117,15 +139,15 @@
                         id="school-search"
                         name="school_name"
                         value="{{ old('school_name') }}"
-                        list="school-options"
+                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="school-options" aria-describedby="school-help"
                         placeholder="Search or type your school name"
                         autocomplete="off"
                     >
-                    <datalist id="school-options">
+                    <div id="school-options" class="school-options" role="listbox" aria-label="Schools" hidden>
                         @foreach ($schools as $school)
-                            <option value="{{ $school->title }}"></option>
+                            <div role="option">{{ $school->title }}</div>
                         @endforeach
-                    </datalist>
+                    </div>
                     <span id="school-help" class="muted">Search your school. If it is not listed, type the name and it will be added as pending.</span>
                 </label>
                 <label>
@@ -141,6 +163,13 @@
                     Confirm Password
                     <input type="password" name="password_confirmation">
                 </label>
+                <label>
+                    {{ __('referrals.optional_code') }}
+                    <input name="referral_code" value="{{ old('referral_code', $referralCode) }}" maxlength="36" autocomplete="off">
+                </label>
+                @error('referral_code')
+                    <span role="alert">{{ $message }}</span>
+                @enderror
                 <button type="submit">Create account</button>
             </form>
             <p class="muted auth-login-link">Already registered? <a href="{{ route('login') }}"><strong>Login</strong></a>.</p>
@@ -169,7 +198,73 @@
                     : 'New school name: it will be added as pending after registration.';
             };
 
-            schoolInput.addEventListener('input', syncSchoolHelp);
+            const list = document.getElementById('school-options');
+            let active = -1;
+            let choices = [];
+            const close = () => {
+                list.hidden = true;
+                schoolInput.setAttribute('aria-expanded', 'false');
+                schoolInput.removeAttribute('aria-activedescendant');
+                active = -1;
+            };
+            const select = (index) => {
+                schoolInput.value = choices[index];
+                syncSchoolHelp();
+                close();
+            };
+            const highlight = () => {
+                Array.from(list.children).forEach((option, index) => {
+                    option.setAttribute('aria-selected', String(index === active));
+                    if (index === active) {
+                        schoolInput.setAttribute('aria-activedescendant', option.id);
+                        option.scrollIntoView({ block: 'nearest' });
+                    }
+                });
+            };
+            const open = () => {
+                const query = schoolInput.value.trim();
+                choices = schoolNames.filter(name => name.toLowerCase().includes(query.toLowerCase()));
+                const isNew = query && !schoolNames.some(name => name.toLowerCase() === query.toLowerCase());
+                if (isNew) choices.push(query);
+                list.replaceChildren();
+                active = -1;
+                schoolInput.removeAttribute('aria-activedescendant');
+                choices.forEach((name, index) => {
+                    const option = document.createElement('div');
+                    option.id = 'school-option-' + index;
+                    option.setAttribute('role', 'option');
+                    option.setAttribute('aria-selected', 'false');
+                    option.textContent = isNew && index === choices.length - 1 ? '+ Add new school: ' + name : name;
+                    option.addEventListener('mousedown', event => event.preventDefault());
+                    option.addEventListener('click', () => select(index));
+                    list.appendChild(option);
+                });
+                if (!choices.length) {
+                    const empty = document.createElement('div');
+                    empty.textContent = 'Type to search or add your school.';
+                    list.appendChild(empty);
+                }
+                list.hidden = false;
+                schoolInput.setAttribute('aria-expanded', 'true');
+            };
+            schoolInput.addEventListener('focus', open);
+            schoolInput.addEventListener('click', open);
+            schoolInput.addEventListener('blur', close);
+            schoolInput.addEventListener('keydown', event => {
+                if (event.key === 'Escape') { close(); return; }
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    if (list.hidden) open();
+                    if (!choices.length) return;
+                    active = (active + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
+                    highlight();
+                } else if (event.key === 'Enter' && !list.hidden) {
+                    event.preventDefault();
+                    if (active >= 0) select(active);
+                    else close();
+                }
+            });
+            schoolInput.addEventListener('input', () => { syncSchoolHelp(); open(); });
             syncSchoolHelp();
         }
     </script>

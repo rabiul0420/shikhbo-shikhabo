@@ -9,7 +9,7 @@ trait HasExamChapters
 {
     public function chapters(): BelongsToMany
     {
-        return $this->belongsToMany(Chapter::class)->orderBy('chapter_no')->orderBy('chapters.id');
+        return $this->belongsToMany(Chapter::class)->ordered();
     }
 
     public function getChapterNamesAttribute(): string

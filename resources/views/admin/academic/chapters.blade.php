@@ -29,6 +29,7 @@
                     <div>
                         <span class="eyebrow">List</span>
                         <h2>Oddhay / Chapter List</h2>
+                        <p class="muted">Change the sort order below and click Save. Lower numbers appear first.</p>
                     </div>
                 </div>
 
@@ -61,6 +62,7 @@
                                 <th>Subject</th>
                                 <th>Chapter No</th>
                                 <th>Chapter Name</th>
+                                <th>Sort order</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -71,6 +73,7 @@
                                     <td>{{ $chapter->subject->name }}</td>
                                     <td>{{ $chapter->chapter_no ?: '-' }}</td>
                                     <td>{{ $chapter->name }}</td>
+                                    @include('admin.academic.partials.priority', ['item' => $chapter, 'type' => 'chapters'])
                                     <td>
                                         @if ($chapter->canBeManagedBy(auth()->user()))
 <div class="table-actions">
@@ -130,6 +133,10 @@
                             Chapter Name
                             <input name="name" placeholder="Introduction">
                         </label>
+                        <label>
+                            Sort order
+                            <input type="number" name="priority" min="0" max="4294967295" step="1" value="{{ old('priority', 0) }}" required>
+                        </label>
                         <div class="modal-actions">
                             <button class="button secondary js-close-modal" type="button" data-modal-close="add-chapter">Cancel</button>
                             <button type="submit">Add chapter</button>
@@ -177,6 +184,10 @@
                                 Chapter Name
                                 <input name="name" value="{{ $chapter->name }}">
                             </label>
+                            <label>
+                                Sort order
+                                <input type="number" name="priority" min="0" max="4294967295" step="1" value="{{ old('priority', $chapter->priority) }}" required>
+                            </label>
                             <div class="modal-actions">
                                 <button class="button secondary js-close-modal" type="button" data-modal-close="edit-chapter-{{ $chapter->id }}">Cancel</button>
                                 <button type="submit">Update chapter</button>
@@ -189,7 +200,7 @@
     </div>
 @endsection
 
-@include('admin.academic.partials.scripts', ['tableId' => 'chapters-table'])
+@include('admin.academic.partials.scripts', ['tableId' => 'chapters-table', 'tableOrder' => [[4, 'asc'], [2, 'asc'], [3, 'asc']]])
 
 @push('scripts')
     <script>

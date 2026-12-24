@@ -5,7 +5,7 @@
     <div class="admin-brand">
         <img class="admin-logo" src="{{ asset('logo.svg') }}" alt="" aria-hidden="true">
         <div>
-            <h2>Bd ModelTest Admin</h2>
+            <h2>{{ site_name() }} Admin</h2>
             <p>{{ auth()->user()->name }}</p>
         </div>
     </div>
@@ -99,6 +99,9 @@
 
         @if (auth()->user()->canAccessAdminRoute('admin.students.index'))
         <a class="admin-nav-link admin-menu-direct" href="{{ route('admin.students.index') }}">Student List</a>
+        @endif
+        @if (auth()->user()->canAccessAdminRoute('admin.referrals.index'))
+        <a class="admin-nav-link admin-menu-direct" href="{{ route('admin.referrals.index') }}">Referral Management</a>
         @endif
         @if (auth()->user()->canAccessAdminRoute('admin.results.index'))
         <a class="admin-nav-link admin-menu-direct" href="{{ route('admin.results.index') }}">Result</a>

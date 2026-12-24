@@ -7,6 +7,7 @@ use App\Support\ExamChapters;
 use App\Models\CustomExam;
 use App\Models\CustomExamAttempt;
 use App\Models\Question;
+use App\Models\ReferralCredit;
 use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ class CustomExamController extends Controller
     {
         $subjects = Subject::query()
             ->whereHas('academicClasses', fn ($query) => $query->whereKey($request->user()->academic_class_id))
-            ->orderBy('name')
+            ->ordered()
             ->get();
         $customExams = CustomExam::query()
             ->with(['subject', 'chapter', 'attempts' => fn ($query) => $query
@@ -50,8 +51,7 @@ class CustomExamController extends Controller
         $chapters = Chapter::query()
             ->where('academic_class_id', $request->user()->academic_class_id)
             ->where('subject_id', $data['subject_id'])
-            ->orderBy('chapter_no')
-            ->orderBy('name')
+            ->ordered()
             ->get(['id', 'chapter_no', 'name']);
 
         return response()->json([
@@ -170,10 +170,10 @@ class CustomExamController extends Controller
         }
 
         $customExam->load('questions.options');
-        $score = 0;
         $submittedAnswers = $request->input('answers', []);
 
-        $attempt = DB::transaction(function () use ($request, $customExam, $submittedAnswers, &$score) {
+        $attempt = DB::transaction(function () use ($request, $customExam, $submittedAnswers) {
+            $score = 0;
             $attempt = CustomExamAttempt::create([
                 'custom_exam_id' => $customExam->id,
                 'user_id' => $request->user()->id,
@@ -222,9 +222,10 @@ class CustomExamController extends Controller
             }
 
             $attempt->update(['score' => $score]);
+            ReferralCredit::awardFor($request->user('web'));
 
             return $attempt;
-        });
+        }, 3);
 
         return redirect()->route('custom-exam-attempts.result', $attempt);
     }

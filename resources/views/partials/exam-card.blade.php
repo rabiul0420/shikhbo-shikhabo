@@ -4,10 +4,20 @@
         : null;
     $statusLabel = __('site.home.status_' . $status);
 @endphp
-<article class="exam-card">
+@php
+    $hasPrizeOffer = $exam->hasPrizes();
+    $prizeOfferEnded = $exam->ends_at && $exam->ends_at->lt(today());
+@endphp
+<article class="exam-card{{ $hasPrizeOffer ? ' exam-card-with-prizes' : '' }}{{ $hasPrizeOffer && $prizeOfferEnded ? ' exam-card-prizes-ended' : '' }}">
     <div class="exam-card-head">
+        @if ($hasPrizeOffer)
+            <span class="prize-offer-badge"><span aria-hidden="true">🎁</span> {{ __($prizeOfferEnded ? 'site.exam.prize_offer_ended' : 'site.exam.prize_offer_badge') }}</span>
+        @endif
+        @if (($showAcademicClass ?? false) && $exam->academicClass)
+            <strong class="exam-card-class">{{ $exam->academicClass->name }}</strong>
+        @endif
         <span class="eyebrow">{{ $exam->subject->name }}</span>
-        <h3>{{ $exam->title }}</h3>
+        <h3><a href="{{ route('exams.show', $exam->slug) }}">{{ $exam->title }}</a></h3>
     </div>
 
     <div class="exam-meta">
@@ -31,33 +41,9 @@
             <span>{{ __('site.exam.duration') }}</span>
             <strong>{{ $exam->duration_minutes ? __('site.exam.minutes', ['count' => $exam->duration_minutes]) : '-' }}</strong>
         </div>
-        @if ($exam->hasPrizes())
-            <div class="exam-meta-item offer-tooltip" tabindex="0">
-                <span>{{ __('site.exam.offer') }}</span>
-                <strong>{{ __('site.exam.top_gifts') }}</strong>
-                <div class="offer-tooltip-popover" role="tooltip">
-                    @if ($exam->first_prize)
-                        <div class="offer-tooltip-row">
-                            <span>{{ app()->getLocale() === 'bn' ? '১ম' : '1st' }}</span>
-                            <strong>{{ $exam->first_prize }}</strong>
-                        </div>
-                    @endif
-                    @if ($exam->second_prize)
-                        <div class="offer-tooltip-row">
-                            <span>{{ app()->getLocale() === 'bn' ? '২য়' : '2nd' }}</span>
-                            <strong>{{ $exam->second_prize }}</strong>
-                        </div>
-                    @endif
-                    @if ($exam->third_prize)
-                        <div class="offer-tooltip-row">
-                            <span>{{ app()->getLocale() === 'bn' ? '৩য়' : '3rd' }}</span>
-                            <strong>{{ $exam->third_prize }}</strong>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        @endif
     </div>
+
+    @include('partials.exam-prize-summary')
 
     <div class="exam-card-actions">
         <span class="pill status-{{ $status }}">{{ $statusLabel }}</span>

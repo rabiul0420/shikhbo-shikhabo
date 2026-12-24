@@ -16,11 +16,6 @@
         </div>
         <div class="class-section-actions">
             <span class="pill class-count">{{ __('site.exam.exam_count', ['count' => $totalExams]) }}</span>
-            @if ($showViewAll)
-                <a class="button class-view-all" href="{{ route('classes.exams', $academicClass->slug) }}">
-                    {{ __('site.exam.view_all_class', ['class' => $className]) }}
-                </a>
-            @endif
         </div>
     </div>
 
@@ -29,4 +24,11 @@
             @include('partials.exam-card', ['exam' => $exam, 'status' => $status])
         @endforeach
     </div>
+    @if ($showViewAll)
+        <div class="class-section-footer">
+            <a class="button class-view-all" href="{{ route('classes.exams', $academicClass->slug) }}">
+                {{ __('site.exam.view_all_class', ['class' => $className]) }}
+            </a>
+        </div>
+    @endif
 </section>

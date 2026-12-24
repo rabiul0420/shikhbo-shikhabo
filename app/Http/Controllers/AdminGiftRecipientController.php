@@ -62,11 +62,12 @@ class AdminGiftRecipientController extends Controller
 
         return $exams
             ->flatMap(function (Exam $exam) {
-                $positions = $this->attemptPositions($exam->attempts);
+                $positions = ExamAttempt::giftPositions($exam->attempts);
 
                 return $exam->attempts
                     ->filter(function (ExamAttempt $attempt) use ($exam, $positions) {
-                        return (bool) $exam->prizeForPosition($positions[$attempt->id] ?? 0);
+                        return $attempt->giftAward?->status === 'given'
+                            || (bool) $exam->prizeForPosition($positions[$attempt->id] ?? 0);
                     })
                     ->map(function (ExamAttempt $attempt) use ($exam, $positions) {
                         $position = $positions[$attempt->id];
@@ -75,7 +76,9 @@ class AdminGiftRecipientController extends Controller
                             'attempt' => $attempt,
                             'exam' => $exam,
                             'position' => $position,
-                            'gift_title' => $exam->prizeForPosition($position),
+                            'gift_title' => $attempt->giftAward?->status === 'given'
+                                ? $attempt->giftAward->gift_title
+                                : $exam->prizeForPosition($position),
                             'award' => $attempt->giftAward,
                         ];
                     });
@@ -93,27 +96,10 @@ class AdminGiftRecipientController extends Controller
         $attempts = ExamAttempt::query()
             ->where('exam_id', $attempt->exam_id)
             ->get();
-        $positions = $this->attemptPositions($attempts);
+        $positions = ExamAttempt::giftPositions($attempts);
         $position = $positions[$attempt->id] ?? 0;
 
         return [$position, $attempt->exam->prizeForPosition($position)];
     }
 
-    private function attemptPositions($examAttempts): array
-    {
-        $positions = [];
-        $currentPosition = 0;
-        $previousScore = null;
-
-        foreach ($examAttempts->sortByDesc('score')->values() as $attempt) {
-            if ($previousScore === null || (int) $attempt->score !== (int) $previousScore) {
-                $currentPosition++;
-            }
-
-            $positions[$attempt->id] = $currentPosition;
-            $previousScore = $attempt->score;
-        }
-
-        return $positions;
-    }
 }

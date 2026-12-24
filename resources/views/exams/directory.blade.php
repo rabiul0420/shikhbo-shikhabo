@@ -1,7 +1,7 @@
 @extends('layouts.app', [
     'title' => __('site.directory.seo_title'),
-    'description' => __('site.directory.seo_description'),
-    'keywords' => __('site.directory.seo_keywords'),
+    'description' => __('site.directory.seo_description', ['site_name' => site_name()]),
+    'keywords' => __('site.directory.seo_keywords', ['site_name' => site_name()]),
     'canonical' => route('exams.directory'),
     'robots' => 'index, follow',
     'schemaExtra' => [
@@ -9,7 +9,7 @@
             '@type' => 'CollectionPage',
             '@id' => route('exams.directory') . '#collection',
             'name' => __('site.directory.title'),
-            'description' => __('site.directory.seo_description'),
+            'description' => __('site.directory.seo_description', ['site_name' => site_name()]),
             'url' => route('exams.directory'),
             'isPartOf' => ['@id' => url('/') . '#website'],
             'about' => [
@@ -304,7 +304,7 @@
 
     <section class="seo-content" aria-labelledby="directory-seo-title">
         <h2 id="directory-seo-title">{{ __('site.directory.seo_section_title') }}</h2>
-        <p>{{ __('site.directory.seo_section_p1') }}</p>
+        <p>{{ __('site.directory.seo_section_p1', ['site_name' => site_name()]) }}</p>
         <p>{{ __('site.directory.seo_section_p2') }}</p>
         <h3>{{ __('site.directory.seo_how_title') }}</h3>
         <ol>

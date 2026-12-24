@@ -14,6 +14,25 @@ class AccountSeparationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_student_without_phone_can_log_in_by_email_after_admin_changes_password(): void
+    {
+        $admin = Admin::factory()->create(['is_admin' => true]);
+        $student = Student::factory()->create(['phone' => null, 'password' => 'old-password']);
+
+        $this->actingAs($admin)->patch(route('admin.students.password.update', $student), [
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertRedirect(route('admin.students.index'))->assertSessionHasNoErrors();
+
+        $this->post('/login', ['phone' => $student->email, 'password' => 'old-password'])
+            ->assertSessionHasErrors('phone');
+        $this->assertGuest('web');
+
+        $this->post('/login', ['phone' => $student->email, 'password' => 'new-password'])
+            ->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($student, 'web');
+    }
+
     public function test_identical_ids_and_contacts_have_independent_login_sessions_and_logout(): void
     {
         $admin = Admin::factory()->create(['id' => 50, 'email' => 'same@example.test', 'phone' => '01700000000', 'password' => 'admin-password']);

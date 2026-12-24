@@ -30,6 +30,7 @@
                     <div>
                         <span class="eyebrow">List</span>
                         <h2>Class List</h2>
+                        <p class="muted">Change the priority below and click Save. Lower numbers appear first.</p>
                     </div>
                 </div>
 
@@ -54,7 +55,7 @@
                                             <span class="muted">No subjects assigned</span>
                                         @endforelse
                                     </td>
-                                    <td>{{ $class->priority }}</td>
+                                    @include('admin.academic.partials.priority', ['item' => $class, 'type' => 'classes'])
                                     <td>
                                         @if ($class->canBeManagedBy(auth()->user()))
 <div class="table-actions">

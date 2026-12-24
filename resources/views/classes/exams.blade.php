@@ -1,7 +1,7 @@
 @extends('layouts.app', [
     'title' => __('site.exam.all_exams_title', ['class' => $academicClass->name]),
-    'description' => __('site.exam.all_exams_seo_description', ['class' => $academicClass->name]),
-    'keywords' => __('site.exam.all_exams_seo_keywords', ['class' => $academicClass->name]),
+    'description' => __('site.exam.all_exams_seo_description', ['site_name' => site_name(), 'class' => $academicClass->name]),
+    'keywords' => __('site.exam.all_exams_seo_keywords', ['site_name' => site_name(), 'class' => $academicClass->name]),
     'canonical' => route('classes.exams', $academicClass->slug),
     'robots' => 'index, follow',
     'schemaExtra' => [
@@ -9,7 +9,7 @@
             '@type' => 'CollectionPage',
             '@id' => route('classes.exams', $academicClass->slug) . '#collection',
             'name' => __('site.exam.all_exams_title', ['class' => $academicClass->name]),
-            'description' => __('site.exam.all_exams_seo_description', ['class' => $academicClass->name]),
+            'description' => __('site.exam.all_exams_seo_description', ['site_name' => site_name(), 'class' => $academicClass->name]),
             'url' => route('classes.exams', $academicClass->slug),
             'isPartOf' => ['@id' => url('/') . '#website'],
             'about' => [
@@ -115,7 +115,7 @@
             font-weight: 900;
         }
 
-        .class-section h2 { font-size: 22px; }
+        .class-section-head h3 { margin: 0; font-size: 22px; }
         .class-section .muted { margin-bottom: 0; }
         .class-count { background: #eef6ff; color: #1d4ed8; }
         .status-running { background: #ecfdf5; color: #047857; }
@@ -386,13 +386,19 @@
                         <span class="pill status-{{ $status }}">{{ __('site.home.exam_count', ['count' => $statusExams->count()]) }}</span>
                     </div>
 
-                    <div class="class-section">
-                        <div class="exam-card-grid">
-                            @foreach ($statusExams as $exam)
-                                @include('partials.exam-card', ['exam' => $exam, 'status' => $status])
-                            @endforeach
-                        </div>
-                    </div>
+                    @foreach ($statusExams->groupBy('subject_id') as $subjectId => $subjectExams)
+                        <section class="class-section" aria-labelledby="subject-{{ $status }}-{{ $subjectId }}">
+                            <div class="class-section-head">
+                                <h3 id="subject-{{ $status }}-{{ $subjectId }}">{{ $subjectExams->first()->subject->name }}</h3>
+                                <span class="pill class-count">{{ __('site.exam.exam_count', ['count' => $subjectExams->count()]) }}</span>
+                            </div>
+                            <div class="exam-card-grid">
+                                @foreach ($subjectExams as $exam)
+                                    @include('partials.exam-card', ['exam' => $exam, 'status' => $status])
+                                @endforeach
+                            </div>
+                        </section>
+                    @endforeach
                 </section>
             @endforeach
         </div>
@@ -400,7 +406,7 @@
 
     <section class="seo-content" aria-labelledby="class-seo-title">
         <h2 id="class-seo-title">{{ __('site.exam.class_seo_title', ['class' => $academicClass->name]) }}</h2>
-        <p>{{ __('site.exam.class_seo_p1', ['class' => $academicClass->name]) }}</p>
+        <p>{{ __('site.exam.class_seo_p1', ['site_name' => site_name(), 'class' => $academicClass->name]) }}</p>
         <p>{{ __('site.exam.class_seo_p2') }}</p>
     </section>
 @endsection

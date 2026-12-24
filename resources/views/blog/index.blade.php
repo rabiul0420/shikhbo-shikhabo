@@ -1,7 +1,7 @@
 @extends('layouts.app', [
-    'title' => __('site.blog.seo_index_title'),
-    'description' => __('site.blog.seo_index_description'),
-    'keywords' => __('site.blog.seo_keywords'),
+    'title' => __('site.blog.seo_index_title', ['site_name' => site_name()]),
+    'description' => __('site.blog.seo_index_description', ['site_name' => site_name()]),
+    'keywords' => __('site.blog.seo_keywords', ['site_name' => site_name()]),
     'canonical' => route('blog.index'),
     'robots' => 'index, follow',
 ])

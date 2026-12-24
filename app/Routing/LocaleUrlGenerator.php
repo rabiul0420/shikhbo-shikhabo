@@ -12,6 +12,14 @@ class LocaleUrlGenerator extends BaseUrlGenerator
             $name = 'bn.'.$name;
         }
 
+        if (in_array($name, ['exams.show', 'bn.exams.show'], true) && ExamUrls::enabled()) {
+            $parameters = $this->formatParameters($parameters);
+            $key = isset($parameters['examSlug']) ? 'examSlug' : 0;
+            if (isset($parameters[$key])) {
+                $parameters[$key] = ExamUrls::aliases()[$parameters[$key]] ?? $parameters[$key];
+            }
+        }
+
         return parent::route($name, $parameters, $absolute);
     }
 

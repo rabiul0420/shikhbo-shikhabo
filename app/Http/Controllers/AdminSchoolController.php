@@ -45,6 +45,20 @@ class AdminSchoolController extends Controller
             ->with('status', 'School updated.');
     }
 
+    public function activateSelected(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'school_ids' => ['required', 'array', 'min:1'],
+            'school_ids.*' => ['required', 'integer', 'distinct', 'exists:schools,id'],
+        ]);
+
+        $count = School::query()->whereIn('id', $data['school_ids'])
+            ->where('status', '!=', 'active')->update(['status' => 'active']);
+
+        return redirect()->route('admin.schools.index')
+            ->with('status', $count.' school(s) activated.');
+    }
+
     public function destroy(School $school): RedirectResponse
     {
         $school->delete();

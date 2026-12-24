@@ -11,8 +11,8 @@
   gtag('config', 'G-LFJ2HP52SW');
 </script>
     @php
-        $siteName = 'Bd ModelTest';
-        $defaultDescription = 'Bd ModelTest helps students practise class-wise, subject-wise, and chapter-wise online exams with quick results.';
+        $siteName = site_name();
+        $defaultDescription = site_name() . ' helps students practise class-wise, subject-wise, and chapter-wise online exams with quick results.';
         $seoTitle = $title ?? $siteName;
         $fullTitle = str_contains($seoTitle, $siteName) ? $seoTitle : $seoTitle . ' | ' . $siteName;
         $seoDescription = $description ?? $defaultDescription;
@@ -69,8 +69,10 @@
             gtag('config', 'G-KX5YMCXV92');
         </script>
     @endunless
+    @unless ($hideAds ?? false)
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8210220138146239"
      crossorigin="anonymous"></script>
+    @endunless
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $fullTitle }}</title>
@@ -209,6 +211,15 @@
             color: #fff;
         }
         .nav a.is-active { color: var(--primary); background: #eef6ff; }
+        .nav a.referral-earn, a.button.referral-earn {
+            background: #065f46;
+            color: #fff;
+            font-weight: 800;
+        }
+        .nav a.referral-earn:hover, a.button.referral-earn:hover {
+            background: #064e3b;
+            color: #fff;
+        }
         .lang-switch {
             display: inline-flex;
             align-items: center;
@@ -364,6 +375,19 @@
         .profile-list dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
         .profile-photo-preview { width: 104px; height: 104px; object-fit: cover; border-radius: 50%; border: 1px solid var(--line); background: #f8f9fa; }
         .profile-photo-field .profile-photo-preview { width: 58px; height: 58px; }
+        .exam-card.exam-card-with-prizes { border: 1px solid #e5b94f; background: linear-gradient(145deg, #fffbeb, #fff 65%); }
+        .prize-offer-badge { display: inline-flex; align-items: center; gap: 7px; justify-self: start; width: fit-content; max-width: 100%; padding: 6px 10px; border-radius: 999px; background: #fef3c7; color: #854d0e; font-size: 13px; font-weight: 700; line-height: 1.5; }
+        .exam-prize-summary { min-width: 0; padding: 12px; border: 1px solid #f3d995; border-radius: 10px; background: #fffbeb; color: #854d0e; }
+        .exam-prize-summary summary { cursor: pointer; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+        .exam-prize-summary summary:focus-visible { outline: 2px solid #a16207; outline-offset: 4px; }
+        .exam-prize-preview { font-weight: 700; }
+        .exam-prize-details-label { display: block; margin-top: 4px; font-size: 12px; text-decoration: underline; }
+        .exam-prize-list { display: grid; gap: 8px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #f3d995; }
+        .exam-prize-list div { display: grid; gap: 3px; }
+        .exam-prize-list dt { font-size: 12px; }
+        .exam-prize-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+        .exam-card.exam-card-prizes-ended { border-color: #d1d5db; background: #fff; }
+        .exam-card-prizes-ended .prize-offer-badge, .exam-card-prizes-ended .exam-prize-summary { background: #f3f4f6; color: #4b5563; border-color: #d1d5db; }
         .stack { display: grid; gap: 14px; }
         .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .between { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
@@ -510,7 +534,7 @@
         <div class="shell topbar-inner">
             <a class="brand" href="{{ route('home') }}">
                 <img class="brand-logo" src="{{ asset('logo.svg') }}" alt="" aria-hidden="true">
-                <span>Bd ModelTest</span>
+                <span>{{ site_name() }}</span>
             </a>
             <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="{{ __('site.nav.menu') }}">
                 <span></span>
@@ -538,15 +562,13 @@
                             <a href="{{ route('custom-exams.create') }}">{{ __('site.nav.custom_exam') }}</a>
                         @endunless
                         <a href="{{ route('profile.show') }}">{{ __('site.nav.profile') }}</a>
+                        <a class="referral-earn" href="{{ route('profile.referrals') }}" @if (locale_route_is('profile.referrals')) aria-current="page" @endif>{{ __('referrals.earn') }}</a>
                         <a href="{{ route('exam-attempts.index') }}">{{ __('site.nav.results') }}</a>
                         @if (auth()->user()->is_admin)
                             <a href="{{ route('admin.index') }}">{{ __('site.nav.admin') }}</a>
                         @endif
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button class="nav-button" type="submit">{{ __('site.nav.logout') }}</button>
-                        </form>
                     @else
+                        <a class="referral-earn" href="{{ route('home') }}#referral-program">{{ __('referrals.earn') }}</a>
                         <a href="{{ route('login') }}">{{ __('site.nav.login') }}</a>
                         <a class="nav-highlight" href="{{ route('register') }}">{{ __('site.nav.register') }}</a>
                     @endauth
@@ -584,7 +606,7 @@
                 <div class="footer-brand">
                     <a class="brand" href="{{ route('home') }}">
                         <img class="brand-logo" src="{{ asset('logo.svg') }}" alt="" aria-hidden="true">
-                        <span>Bd ModelTest</span>
+                        <span>{{ site_name() }}</span>
                     </a>
                     <p>{{ __('site.footer.tagline') }}</p>
                 </div>
@@ -608,6 +630,7 @@
                                 <a href="{{ route('custom-exams.results') }}">{{ __('site.footer.custom_results') }}</a>
                             @endunless
                             <a href="{{ route('profile.show') }}">{{ __('site.nav.profile') }}</a>
+                            <a href="{{ route('profile.referrals') }}">{{ __('referrals.earn') }}</a>
                             <a href="{{ route('exam-attempts.index') }}">{{ __('site.nav.results') }}</a>
                         @else
                             <a href="{{ route('register') }}">{{ __('site.footer.create_account') }}</a>
@@ -628,7 +651,7 @@
                 </div>
             </div>
             <div class="shell footer-bottom">
-                <span class="footer-copy">&copy; {{ date('Y') }} Bd ModelTest. {{ __('site.footer.rights') }}</span>
+                <span class="footer-copy">&copy; {{ date('Y') }} {{ site_name() }}. {{ __('site.footer.rights') }}</span>
                 <span class="footer-copy">{{ __('site.footer.made_for') }}</span>
             </div>
         </footer>

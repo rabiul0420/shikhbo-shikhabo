@@ -1,7 +1,7 @@
 @extends('layouts.app', [
     'title' => $blog->metaTitle(),
     'description' => $blog->metaDescription(),
-    'keywords' => __('site.blog.seo_keywords'),
+    'keywords' => __('site.blog.seo_keywords', ['site_name' => site_name()]),
     'canonical' => route('blog.show', $blog),
     'image' => $blog->hero_image ? asset($blog->hero_image) : null,
     'robots' => 'index, follow',
@@ -19,7 +19,7 @@
             'image' => $blog->hero_image ? asset($blog->hero_image) : asset('logo.svg'),
             'author' => [
                 '@type' => 'Organization',
-                'name' => 'Bd ModelTest',
+                'name' => site_name(),
             ],
             'publisher' => ['@id' => url('/') . '#organization'],
             'isPartOf' => ['@id' => url('/') . '#website'],

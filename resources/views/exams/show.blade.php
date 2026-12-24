@@ -1,16 +1,17 @@
 @extends('layouts.app', [
     'title' => $exam->title . ' | ' . ($exam->academicClass->name ?? '') . ' Model Test',
-    'description' => $exam->title . ' — ' . ($exam->academicClass->name ?? '') . ', ' . ($exam->subject->name ?? '') . ', ' . ($exam->chapter_names ?? '') . '. Online BD model test practice on Bd ModelTest with schedule, duration, and instant results.',
+    'description' => $guide ? \Illuminate\Support\Str::limit($exam->title . ' — ' . $guide['intro'], 165) : $exam->title . ' — ' . $exam->chapter_names,
     'keywords' => implode(', ', array_filter([
         $exam->title,
         ($exam->academicClass->name ?? null) . ' model test',
         ($exam->subject->name ?? null) . ' MCQ',
         'BD model test',
         'online exam practice',
-        'Bd ModelTest',
+        site_name(),
     ])),
     'canonical' => route('exams.show', $exam->slug),
-    'robots' => 'index, follow',
+    'robots' => $guide ? 'index, follow' : 'noindex, follow',
+    'hideAds' => ! $guide,
 ])
 
 @push('styles')
@@ -103,7 +104,7 @@
         <section class="panel stack">
             <h2>Exam preview</h2>
             <p class="muted">
-                This public preview shows the exam details only. Login is required to see questions, submit answers, and get a result.
+                Login is required to see exam questions, submit answers, and get a result.
             </p>
             <div class="grid grid-2">
                 <div class="panel-soft">
@@ -124,6 +125,7 @@
                 </div>
             </div>
         </section>
+        @include('exams.partials.guide')
     @elseif ($questionCount > 0 && $existingAttempt)
         <section class="panel stack">
             <h2>You have already participated in this exam</h2>

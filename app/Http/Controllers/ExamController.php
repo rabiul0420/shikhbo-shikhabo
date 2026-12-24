@@ -21,13 +21,60 @@ use Illuminate\View\View;
 
 class ExamController extends Controller
 {
+    public function guide(Request $request, Exam $exam): View
+    {
+        abort_unless($exam->accessibleByAdmin($request->user()), 403);
+
+        $guide = $exam->study_guide ?? [];
+        if (! $guide && count($exam->selectedChapterIds()) === 1 && $exam->chapter_id) {
+            $source = Exam::where('chapter_id', $exam->chapter_id)
+                ->where('study_guide->published', true)
+                ->has('chapters', '<=', 1)->latest('updated_at')->first();
+            if ($source) {
+                $guide['topics'] = $source->study_guide['topics'];
+            }
+        }
+
+        return view('admin.exams.guide', compact('exam', 'guide'));
+    }
+
+    public function saveGuide(Request $request, Exam $exam): RedirectResponse
+    {
+        abort_unless($exam->accessibleByAdmin($request->user()), 403);
+        $published = $request->boolean('published');
+        $presence = $published ? 'required' : 'nullable';
+        $rules = [
+            'published' => 'boolean',
+            'intro' => "$presence|string|max:4000",
+            'topics' => "$presence|string|max:2000",
+            'tips' => "$presence|string|max:4000",
+        ];
+        foreach (['samples' => ['question', 'options', 'answer', 'explanation'], 'faq' => ['question', 'answer']] as $group => $fields) {
+            $rules[$group] = "$presence|array|list|max:5";
+            foreach (range(0, 4) as $i) {
+                $key = "$group.$i";
+                $required = $published && ($i === 0 || collect($request->input($key))->contains(fn ($value) => filled($value)));
+                $rules[$key] = ($required ? 'required' : 'nullable').'|array:'.implode(',', $fields);
+                foreach ($fields as $field) {
+                    $rules["$key.$field"] = ($required ? 'required' : 'nullable').'|string|max:1500';
+                }
+            }
+        }
+        $data = $request->validate($rules);
+        $data['published'] = $published;
+        $exam->study_guide = $data;
+        $exam->save();
+
+        return back()->with('status', 'Guide saved.');
+    }
+
     public function index(Request $request): View
     {
         $visibleExams = Exam::query();
         $examCount = (clone $visibleExams)->count();
         $resultExamIds = (clone $visibleExams)->visibleToAdmin($request->user())->pluck('slug');
-        $classes = AcademicClass::query()->orderBy('name')->get();
-        $subjects = Subject::query()->with('academicClasses')->orderBy('name')->get();
+        $classes = AcademicClass::query()->ordered()->get();
+        $subjects = Subject::query()->with('academicClasses')->ordered()->get();
 
         $creators = Admin::query()->whereIn('id', (clone $visibleExams)->select('created_by'))->orderBy('name')->get(['id', 'name']);
 
@@ -318,6 +365,10 @@ class ExamController extends Controller
         }
 
         DB::transaction(function () use ($exam, $data, $academicClass, $subject, $questionIds) {
+            if (($exam->study_guide['published'] ?? false)
+                && collect($exam->selectedChapterIds())->sort()->values()->all() != collect($data['chapter_ids'])->sort()->values()->all()) {
+                $exam->study_guide = array_merge($exam->study_guide, ['published' => false]);
+            }
             $exam->update([
                 'title' => $data['title'],
                 'academic_class_id' => $academicClass->id,

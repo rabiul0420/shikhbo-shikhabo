@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\StudentPasswordController;
 use App\Http\Controllers\AcademicStructureController;
 use App\Http\Controllers\AdminBlogController;
 use App\Http\Controllers\AdminCustomResultController;
@@ -69,6 +70,7 @@ Route::get('/sitemap.xml', function () {
     )->merge(
         Exam::query()
             ->whereHas('questions')
+            ->where('study_guide->published', true)
             ->latest('updated_at')
             ->get(['id', 'slug', 'updated_at'])
             ->map(fn (Exam $exam) => [
@@ -159,11 +161,19 @@ $localizedRoutes = function () {
             ->count();
 
         $givenGiftAwards = GiftAward::query()
-            ->with(['attempt.user.academicClass', 'attempt.user.school', 'attempt.exam'])
+            ->with(['attempt.user.academicClass', 'attempt.user.school', 'attempt.exam.attempts'])
+            ->whereHas('attempt.user')
             ->where('status', 'given')
             ->latest('given_at')
+            ->orderByDesc('id')
+            ->lazy()
+            ->filter(function (GiftAward $award) {
+                $positions = \App\Models\ExamAttempt::giftPositions($award->attempt->exam->attempts);
+
+                return $positions[$award->exam_attempt_id] === 1;
+            })
             ->take(12)
-            ->get();
+            ->collect();
 
         return view('welcome', compact('exams', 'examsByClass', 'subjectCount', 'givenGiftAwards'));
     })->name('home');
@@ -198,6 +208,9 @@ $localizedRoutes = function () {
     Route::middleware('guest:web')->group(function () {
         Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
         Route::post('/login', [AuthController::class, 'login']);
+        Route::view('/forgot-password', 'auth.forgot')->name('password.request');
+        Route::post('/forgot-password', [StudentPasswordController::class, 'send'])->middleware('throttle:10,10')->name('password.send');
+        Route::post('/reset-password', [StudentPasswordController::class, 'reset'])->middleware('throttle:20,10')->name('password.reset');
         Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
         Route::post('/register', [AuthController::class, 'register']);
     });
@@ -206,6 +219,7 @@ $localizedRoutes = function () {
 
     Route::middleware('auth:web')->group(function () {
         Route::get('/my-profile', [AuthController::class, 'profile'])->name('profile.show');
+        Route::get('/my-profile/referrals', [AuthController::class, 'referrals'])->name('profile.referrals');
         Route::get('/my-profile/edit', [AuthController::class, 'editProfile'])->name('profile.edit');
         Route::patch('/my-profile', [AuthController::class, 'updateProfile'])->name('profile.update');
         Route::get('/custom-exams/create', [CustomExamController::class, 'create'])->name('custom-exams.create');
@@ -222,7 +236,12 @@ $localizedRoutes = function () {
         Route::get('/exam-attempts/{attempt}', [ExamAttemptController::class, 'result'])->name('exam-attempts.result');
     });
 
-    Route::get('/exams/{exam}', function (Exam $exam) {
+    Route::get('/exams/{exam}', function (string $exam) {
+        if (\App\Routing\ExamUrls::enabled()) {
+            $record = Exam::findOrFail($exam);
+            return redirect()->route('exams.show', ['examSlug' => $record->slug] + request()->query(), 301);
+        }
+        $exam = (new Exam)->resolveRouteBinding($exam) ?? abort(404);
         return redirect()->route('exams.show', $exam->slug, 301);
     })->whereNumber('exam');
 
@@ -250,6 +269,8 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin.index');
     Route::get('/admin/questions/create', [QuestionController::class, 'create'])->name('admin.questions.create');
     Route::get('/admin/exams', [ExamController::class, 'index'])->name('admin.exams.index');
+    Route::get('/admin/exams/{exam}/guide', [ExamController::class, 'guide'])->name('admin.exams.guide');
+    Route::put('/admin/exams/{exam}/guide', [ExamController::class, 'saveGuide'])->name('admin.exams.guide.save');
     Route::get('/admin/exams/data', [ExamController::class, 'data'])->name('admin.exams.data');
     Route::get('/admin/exams/questions/options', [ExamController::class, 'questionOptions'])->name('admin.exams.questions.options');
     Route::get('/admin/exams/{exam}/edit-data', [ExamController::class, 'editData'])->name('admin.exams.edit-data');
@@ -261,6 +282,11 @@ Route::middleware('admin')->group(function () {
     Route::get('/admin/gift-recipients', [AdminGiftRecipientController::class, 'index'])->name('admin.gift-recipients.index');
     Route::patch('/admin/gift-recipients/{attempt}/given', [AdminGiftRecipientController::class, 'markGiven'])->name('admin.gift-recipients.given');
     Route::get('/admin/students', [AdminStudentController::class, 'index'])->name('admin.students.index');
+    Route::prefix('admin/referrals')->name('admin.referrals.')->controller(\App\Http\Controllers\AdminReferralController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{student}', 'show')->name('show');
+        Route::post('/{student}/payments', 'store')->name('payments.store');
+    });
     Route::get('/admin/students/data', [AdminStudentController::class, 'data'])->name('admin.students.data');
     Route::patch('/admin/students/{student}/password', [AdminStudentController::class, 'updatePassword'])->name('admin.students.password.update');
     Route::middleware('super_admin')->group(function () {
@@ -271,6 +297,7 @@ Route::middleware('admin')->group(function () {
     });
     Route::get('/admin/schools', [AdminSchoolController::class, 'index'])->name('admin.schools.index');
     Route::post('/admin/schools', [AdminSchoolController::class, 'store'])->name('admin.schools.store');
+    Route::post('/admin/schools/activate-selected', [AdminSchoolController::class, 'activateSelected'])->name('admin.schools.activate-selected');
     Route::patch('/admin/schools/{school}', [AdminSchoolController::class, 'update'])->name('admin.schools.update');
     Route::delete('/admin/schools/{school}', [AdminSchoolController::class, 'destroy'])->name('admin.schools.destroy');
     Route::get('/admin/blogs', [AdminBlogController::class, 'index'])->name('admin.blogs.index');
@@ -281,6 +308,10 @@ Route::middleware('admin')->group(function () {
     Route::delete('/admin/blogs/{blog}', [AdminBlogController::class, 'destroy'])->name('admin.blogs.destroy');
     Route::redirect('/admin/academic', '/admin/academic/classes')->name('admin.academic.index');
     Route::get('/admin/academic/classes', [AcademicStructureController::class, 'classes'])->name('admin.academic.classes');
+    Route::patch('/admin/academic/{type}/{id}/priority', [AcademicStructureController::class, 'updatePriority'])
+        ->whereIn('type', ['classes', 'subjects', 'chapters'])
+        ->whereNumber('id')
+        ->name('admin.academic.priority.update');
     Route::get('/admin/academic/subjects', [AcademicStructureController::class, 'subjects'])->name('admin.academic.subjects');
     Route::get('/admin/academic/chapters/options', [AcademicStructureController::class, 'chapterOptions'])->name('admin.academic.chapters.options');
     Route::get('/admin/academic/chapters', [AcademicStructureController::class, 'chapters'])->name('admin.academic.chapters');

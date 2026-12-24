@@ -14,24 +14,44 @@ use Illuminate\View\View;
 
 class AcademicStructureController extends Controller
 {
+    public function updatePriority(Request $request, string $type, int $id): JsonResponse|RedirectResponse
+    {
+        $model = match ($type) {
+            'classes' => AcademicClass::class,
+            'subjects' => Subject::class,
+            'chapters' => Chapter::class,
+        };
+        $item = $model::findOrFail($id);
+        abort_unless($item->canBeManagedBy($request->user()), 403);
+
+        $data = $request->validate([
+            'priority' => ['required', 'integer', 'min:0', 'max:4294967295'],
+        ]);
+        $item->update($data);
+
+        return $request->expectsJson()
+            ? response()->json(['priority' => $item->priority, 'message' => 'Sort order saved.'])
+            : back()->with('status', 'Sort order saved.');
+    }
+
     public function classes(): View
     {
         $classes = AcademicClass::query()
-            ->with(['subjects' => fn ($query) => $query->orderBy('name')])
+            ->with(['subjects' => fn ($query) => $query->ordered()])
             ->ordered()
             ->get();
 
-        $subjects = Subject::query()->orderBy('name')->get();
+        $subjects = Subject::query()->ordered()->get();
 
         return view('admin.academic.classes', compact('classes', 'subjects'));
     }
 
     public function subjects(): View
     {
-        $classes = AcademicClass::query()->orderBy('name')->get();
+        $classes = AcademicClass::query()->ordered()->get();
         $subjects = Subject::query()
             ->with('academicClasses')
-            ->orderBy('name')
+            ->ordered()
             ->get();
 
         return view('admin.academic.subjects', compact('classes', 'subjects'));
@@ -39,15 +59,14 @@ class AcademicStructureController extends Controller
 
     public function chapters(): View
     {
-        $classes = AcademicClass::query()->orderBy('name')->get();
+        $classes = AcademicClass::query()->ordered()->get();
         $subjects = Subject::query()
             ->with('academicClasses')
-            ->orderBy('name')
+            ->ordered()
             ->get();
         $chapters = Chapter::query()
             ->with(['academicClass', 'subject'])
-            ->orderBy('chapter_no')
-            ->orderBy('name')
+            ->ordered()
             ->get();
 
         return view('admin.academic.chapters', compact('classes', 'subjects', 'chapters'));
@@ -67,8 +86,7 @@ class AcademicStructureController extends Controller
         $chapters = Chapter::query()
             ->where('academic_class_id', $data['academic_class_id'])
             ->where('subject_id', $data['subject_id'])
-            ->orderBy('chapter_no')
-            ->orderBy('name')
+            ->ordered()
             ->get(['id', 'chapter_no', 'name']);
 
         return response()->json([
@@ -123,6 +141,7 @@ class AcademicStructureController extends Controller
     public function storeSubject(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'priority' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967295'],
             'academic_class_ids' => ['required', 'array', 'min:1'],
             'academic_class_ids.*' => ['exists:academic_classes,id'],
             'name' => [
@@ -133,7 +152,7 @@ class AcademicStructureController extends Controller
             ],
         ]);
 
-        $subject = Subject::create(['name' => $data['name'], 'created_by' => $request->user()->id]);
+        $subject = Subject::create(['name' => $data['name'], 'priority' => $data['priority'] ?? 0, 'created_by' => $request->user()->id]);
         $subject->academicClasses()->sync($data['academic_class_ids']);
 
         return back()->with('status', 'Subject added.');
@@ -143,6 +162,7 @@ class AcademicStructureController extends Controller
     {
         abort_unless($subject->canBeManagedBy($request->user()), 403);
         $data = $request->validate([
+            'priority' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967295'],
             'academic_class_ids' => ['required', 'array', 'min:1'],
             'academic_class_ids.*' => ['exists:academic_classes,id'],
             'name' => [
@@ -153,7 +173,7 @@ class AcademicStructureController extends Controller
             ],
         ]);
 
-        $subject->update(['name' => $data['name']]);
+        $subject->update(array_intersect_key($data, array_flip(['name', 'priority'])));
         $subject->academicClasses()->sync($data['academic_class_ids']);
 
         return back()->with('status', 'Subject updated.');
@@ -171,6 +191,7 @@ class AcademicStructureController extends Controller
     public function storeChapter(Request $request): RedirectResponse
     {
         Chapter::create($request->validate([
+            'priority' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967295'],
             'academic_class_id' => ['required', 'exists:academic_classes,id'],
             'subject_id' => [
                 'required',
@@ -188,6 +209,7 @@ class AcademicStructureController extends Controller
     {
         abort_unless($chapter->canBeManagedBy($request->user()), 403);
         $chapter->update($request->validate([
+            'priority' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967295'],
             'academic_class_id' => ['required', 'exists:academic_classes,id'],
             'subject_id' => [
                 'required',

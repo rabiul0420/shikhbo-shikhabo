@@ -5,12 +5,16 @@
         <div class="page-head">
             <div>
                 <h1>My Profile</h1>
-                <p class="muted">Your account information for Bd ModelTest.</p>
+                <p class="muted">Your account information for {{ site_name() }}.</p>
             </div>
         </div>
 
         <section class="panel content-panel profile-card">
             <dl class="profile-list">
+                <div>
+                    <dt>{{ __('referrals.balance') }}</dt>
+                    <dd>৳{{ number_format($referralBalance) }}</dd>
+                </div>
                 <div>
                     <dt>Profile Picture</dt>
                     <dd>
@@ -53,6 +57,11 @@
 
             <div class="row" style="margin-top: 18px;">
                 <a class="button" href="{{ route('profile.edit') }}">Update Profile</a>
+                <a class="button referral-earn" href="{{ route('profile.referrals') }}">{{ __('referrals.earn') }}</a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="button ghost" type="submit">{{ __('site.nav.logout') }}</button>
+                </form>
             </div>
         </section>
     </div>

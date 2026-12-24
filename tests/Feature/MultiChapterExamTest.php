@@ -15,8 +15,9 @@ class MultiChapterExamTest extends TestCase
         $class = AcademicClass::create(['name' => 'Class 6']);
         $subject = Subject::create(['name' => 'Math']);
         $subject->academicClasses()->attach($class);
-        $chapters = collect(['Numbers', 'Algebra', 'Geometry'])->map(fn ($name) => Chapter::create([
+        $chapters = collect(['Numbers', 'Algebra', 'Geometry'])->map(fn ($name, $index) => Chapter::create([
             'academic_class_id' => $class->id, 'subject_id' => $subject->id, 'name' => $name,
+            'priority' => $index,
         ]));
         $questions = $chapters->map(fn ($chapter) => Question::create([
             'academic_class_id' => $class->id, 'subject_id' => $subject->id, 'chapter_id' => $chapter->id,
@@ -80,6 +81,10 @@ class MultiChapterExamTest extends TestCase
         $this->assertEquals($payload['chapter_ids'], $exam->selectedChapterIds());
         $this->assertEqualsCanonicalizing($payload['question_ids'], $exam->questions->modelKeys());
         $this->get(route('custom-exams.show', $exam))->assertOk()->assertSee('Numbers, Algebra');
+        $chapters[1]->update(['priority' => 0]);
+        $chapters[0]->update(['priority' => 20]);
+        $this->assertSame([$chapters[1]->id, $chapters[0]->id], $exam->fresh()->selectedChapterIds());
+        $this->get(route('custom-exams.show', $exam))->assertOk()->assertSee('Algebra, Numbers');
         $otherClass = AcademicClass::create(['name' => 'Class 7']);
         $chapters[2]->update(['academic_class_id' => $otherClass->id]);
         $payload['chapter_ids'][] = $chapters[2]->id;

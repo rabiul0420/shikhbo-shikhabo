@@ -17,12 +17,12 @@ class AcademicClass extends Model
 
     public function scopeOrdered(\Illuminate\Database\Eloquent\Builder $query): void
     {
-        $query->orderBy('priority')->orderBy('name')->orderBy('id');
+        $query->orderBy('academic_classes.priority')->orderBy('academic_classes.name')->orderBy('academic_classes.id');
     }
 
     public function subjects(): BelongsToMany
     {
-        return $this->belongsToMany(Subject::class)->withTimestamps();
+        return $this->belongsToMany(Subject::class)->withTimestamps()->ordered();
     }
 
     public function chapters(): HasMany

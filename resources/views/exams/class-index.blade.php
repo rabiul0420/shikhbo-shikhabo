@@ -1,6 +1,6 @@
 @extends('layouts.app', [
     'title' => $academicClass->name . ' Exams',
-    'description' => 'All exams for ' . $academicClass->name . ' on Bd ModelTest.',
+    'description' => 'All exams for ' . $academicClass->name . ' on ' . site_name() . '.',
     'canonical' => route('classes.exams.index', $academicClass),
 ])
 

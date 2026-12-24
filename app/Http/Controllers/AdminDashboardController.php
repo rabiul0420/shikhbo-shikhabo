@@ -42,11 +42,11 @@ class AdminDashboardController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        $classes = AcademicClass::query()->orderBy('name')->get();
-        $subjects = Subject::query()->with('academicClasses')->orderBy('name')->get();
+        $classes = AcademicClass::query()->ordered()->get();
+        $subjects = Subject::query()->with('academicClasses')->ordered()->get();
         $chapters = Chapter::query()
             ->with(['academicClass', 'subject'])
-            ->orderBy('name')
+            ->ordered()
             ->get();
 
         $creators = Admin::query()->whereIn('id', Question::query()->select('created_by'))->orderBy('name')->get(['id', 'name']);
