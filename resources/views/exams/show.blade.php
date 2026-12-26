@@ -1,16 +1,17 @@
 @extends('layouts.app', [
     'title' => $exam->title . ' | ' . ($exam->academicClass->name ?? '') . ' Model Test',
-    'description' => $exam->title . ' — ' . ($exam->academicClass->name ?? '') . ', ' . ($exam->subject->name ?? '') . ', ' . ($exam->chapter->display_name ?? '') . '. Online BD model test practice on Bd ModelTest with schedule, duration, and instant results.',
+    'description' => $guide ? \Illuminate\Support\Str::limit($exam->title . ' — ' . $guide['intro'], 165) : $exam->title . ' — ' . $exam->chapter_names,
     'keywords' => implode(', ', array_filter([
         $exam->title,
         ($exam->academicClass->name ?? null) . ' model test',
         ($exam->subject->name ?? null) . ' MCQ',
         'BD model test',
         'online exam practice',
-        'Bd ModelTest',
+        site_name(),
     ])),
     'canonical' => route('exams.show', $exam->slug),
-    'robots' => 'index, follow',
+    'robots' => $guide ? 'index, follow' : 'noindex, follow',
+    'hideAds' => ! $guide,
 ])
 
 @push('styles')
@@ -51,7 +52,7 @@
             <div class="row">
                 <span class="pill">{{ $exam->academicClass->name }}</span>
                 <span class="pill">{{ $exam->subject->name }}</span>
-            <span class="pill">{{ $exam->chapter->display_name }}</span>
+            <span class="pill">{{ $exam->chapter_names }}</span>
                 <span class="pill">{{ $questionCount }} questions</span>
                 <span class="pill">{{ $totalMarks }} marks</span>
                 @if ($exam->duration_minutes)
@@ -60,8 +61,8 @@
                 <span class="pill">{{ ucfirst($exam->scheduleStatus()) }}</span>
             </div>
             <p class="muted">
-                Starts: {{ $exam->starts_at ? $exam->starts_at->format('M d, Y') : 'Not scheduled' }}
-                | Deadline: {{ $exam->ends_at ? $exam->ends_at->format('M d, Y') : 'Not scheduled' }}
+                Starts: {{ $exam->starts_at ? $exam->starts_at->format('M d, Y') : 'Any time' }}
+                | Deadline: {{ $exam->ends_at ? $exam->ends_at->format('M d, Y') : 'No deadline' }}
             </p>
         </div>
         <a class="button secondary" href="{{ route('home') }}">Back</a>
@@ -103,13 +104,13 @@
         <section class="panel stack">
             <h2>Exam preview</h2>
             <p class="muted">
-                This public preview shows the exam details only. Login is required to see questions, submit answers, and get a result.
+                Login is required to see exam questions, submit answers, and get a result.
             </p>
             <div class="grid grid-2">
                 <div class="panel-soft">
                     <h3>Exam details</h3>
                     <p class="muted">
-                        {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter->display_name }}
+                        {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter_names }}
                     </p>
                     <p class="muted">{{ $questionCount }} questions, {{ $totalMarks }} marks{{ $exam->duration_minutes ? ', ' . $exam->duration_minutes . ' minutes' : '' }}.</p>
                 </div>
@@ -124,6 +125,7 @@
                 </div>
             </div>
         </section>
+        @include('exams.partials.guide')
     @elseif ($questionCount > 0 && $existingAttempt)
         <section class="panel stack">
             <h2>You have already participated in this exam</h2>

@@ -1,5 +1,6 @@
 <div class="table-actions">
     @if ($exam->accessibleByAdmin(auth()->user()))
+    <a class="button secondary small" href="{{ route('admin.exams.guide', $exam) }}">Guide</a>
     <a class="button secondary small" href="{{ route('admin.exams.results', $exam) }}">Result</a>
     <button
         class="secondary-action small js-edit-exam"

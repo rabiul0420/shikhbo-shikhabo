@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Chapter;
+use App\Support\ExamChapters;
 use App\Models\CustomExam;
 use App\Models\CustomExamAttempt;
 use App\Models\Question;
+use App\Models\ReferralCredit;
 use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +23,7 @@ class CustomExamController extends Controller
     {
         $subjects = Subject::query()
             ->whereHas('academicClasses', fn ($query) => $query->whereKey($request->user()->academic_class_id))
-            ->orderBy('name')
+            ->ordered()
             ->get();
         $customExams = CustomExam::query()
             ->with(['subject', 'chapter', 'attempts' => fn ($query) => $query
@@ -49,8 +51,7 @@ class CustomExamController extends Controller
         $chapters = Chapter::query()
             ->where('academic_class_id', $request->user()->academic_class_id)
             ->where('subject_id', $data['subject_id'])
-            ->orderBy('chapter_no')
-            ->orderBy('name')
+            ->ordered()
             ->get(['id', 'chapter_no', 'name']);
 
         return response()->json([
@@ -69,13 +70,13 @@ class CustomExamController extends Controller
                 Rule::exists('academic_class_subject', 'subject_id')
                     ->where('academic_class_id', $request->user()->academic_class_id),
             ],
-            'chapter_id' => ['required', 'exists:chapters,id'],
+            ...ExamChapters::rules($request, $request->user()->academic_class_id),
         ]);
 
         $count = Question::query()
             ->where('academic_class_id', $request->user()->academic_class_id)
             ->where('subject_id', $data['subject_id'])
-            ->where('chapter_id', $data['chapter_id'])
+            ->whereIn('chapter_id', $data['chapter_ids'])
             ->where('is_active', true)
             ->count();
 
@@ -94,18 +95,18 @@ class CustomExamController extends Controller
                 Rule::exists('academic_class_subject', 'subject_id')
                     ->where('academic_class_id', $user->academic_class_id),
             ],
-            'chapter_id' => ['required', 'exists:chapters,id'],
+            ...ExamChapters::rules($request, $request->user()->academic_class_id),
             'question_count' => ['required', 'integer', 'min:1', 'max:100'],
         ]);
 
         $subject = Subject::findOrFail($data['subject_id']);
-        $chapter = Chapter::query()
-            ->whereKey($data['chapter_id'])
+        $chapters = Chapter::query()
+            ->whereKey($data['chapter_ids'])
             ->where('academic_class_id', $user->academic_class_id)
             ->where('subject_id', $subject->id)
-            ->first();
+            ->get();
 
-        if (! $chapter) {
+        if ($chapters->count() !== count($data['chapter_ids'])) {
             throw ValidationException::withMessages([
                 'chapter_id' => 'Selected subject অনুযায়ী সঠিক oddhay / chapter select করুন।',
             ]);
@@ -114,7 +115,7 @@ class CustomExamController extends Controller
         $questions = Question::query()
             ->where('academic_class_id', $user->academic_class_id)
             ->where('subject_id', $subject->id)
-            ->where('chapter_id', $chapter->id)
+            ->whereIn('chapter_id', $data['chapter_ids'])
             ->where('is_active', true)
             ->inRandomOrder()
             ->limit((int) $data['question_count'])
@@ -126,17 +127,18 @@ class CustomExamController extends Controller
             ]);
         }
 
-        $customExam = DB::transaction(function () use ($user, $subject, $chapter, $questions, $data) {
+        $customExam = DB::transaction(function () use ($user, $subject, $chapters, $questions, $data) {
             $customExam = CustomExam::create([
                 'user_id' => $user->id,
                 'academic_class_id' => $user->academic_class_id,
                 'subject_id' => $subject->id,
-                'chapter_id' => $chapter->id,
-                'title' => $subject->name . ' - ' . $chapter->display_name . ' Custom Exam',
+                'chapter_id' => $data['chapter_ids'][0],
+                'title' => (string) str($subject->name . ' - ' . $chapters->pluck('display_name')->implode(', ') . ' Custom Exam')->limit(252),
                 'question_count' => (int) $data['question_count'],
                 'total_marks' => (int) $questions->sum('marks'),
             ]);
 
+            $customExam->chapters()->sync($data['chapter_ids']);
             $customExam->questions()->sync($questions->pluck('id'));
 
             return $customExam;
@@ -168,10 +170,10 @@ class CustomExamController extends Controller
         }
 
         $customExam->load('questions.options');
-        $score = 0;
         $submittedAnswers = $request->input('answers', []);
 
-        $attempt = DB::transaction(function () use ($request, $customExam, $submittedAnswers, &$score) {
+        $attempt = DB::transaction(function () use ($request, $customExam, $submittedAnswers) {
+            $score = 0;
             $attempt = CustomExamAttempt::create([
                 'custom_exam_id' => $customExam->id,
                 'user_id' => $request->user()->id,
@@ -220,9 +222,10 @@ class CustomExamController extends Controller
             }
 
             $attempt->update(['score' => $score]);
+            ReferralCredit::awardFor($request->user('web'));
 
             return $attempt;
-        });
+        }, 3);
 
         return redirect()->route('custom-exam-attempts.result', $attempt);
     }

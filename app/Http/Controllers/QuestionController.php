@@ -18,8 +18,8 @@ class QuestionController extends Controller
 {
     public function create(): View
     {
-        $classes = AcademicClass::query()->orderBy('name')->get();
-        $subjects = Subject::query()->with('academicClasses')->orderBy('name')->get();
+        $classes = AcademicClass::query()->ordered()->get();
+        $subjects = Subject::query()->with('academicClasses')->ordered()->get();
 
         return view('admin.questions.create', compact('classes', 'subjects'));
     }

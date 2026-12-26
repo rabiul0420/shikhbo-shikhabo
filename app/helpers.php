@@ -65,3 +65,23 @@ if (! function_exists('locale_route_is')) {
         return request()->routeIs(...$expanded);
     }
 }
+
+if (! function_exists('site_name')) {
+    /** Resolve branding per request without changing shared application configuration. */
+    function site_name(): string
+    {
+        $host = strtolower(request()->getHost());
+        if (str_starts_with($host, 'www.')) {
+            $host = substr($host, 4);
+        }
+
+        // Keep the known domains available even when an older config cache
+        // does not yet contain the branding configuration.
+        $domains = array_replace([
+            'shikhbo-shikhabo.com' => 'Shikhbo Shikhabo',
+            'bdmodeltest.com' => 'Bd ModelTest',
+        ], config('branding.domains', []));
+
+        return $domains[$host] ?? 'Shikhbo Shikhabo';
+    }
+}

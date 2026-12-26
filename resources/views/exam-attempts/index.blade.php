@@ -167,7 +167,7 @@
                         <div class="result-meta">
                             <span class="pill">{{ $attempt->exam->academicClass->name }}</span>
                             <span class="pill">{{ $attempt->exam->subject->name }}</span>
-                                <span class="pill">{{ $attempt->exam->chapter->display_name }}</span>
+                                <span class="pill">{{ $attempt->exam->chapter_names }}</span>
                             <span class="pill {{ $attempt->status === 'graded' ? 'published' : 'draft' }}">{{ ucfirst($attempt->status) }}</span>
                         </div>
                     </div>

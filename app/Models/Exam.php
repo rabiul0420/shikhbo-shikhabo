@@ -10,6 +10,10 @@ use Illuminate\Support\Str;
 
 class Exam extends Model
 {
+    use \App\Models\Concerns\HasExamChapters;
+
+    protected $with = ['chapters'];
+
     public function scopeVisibleToAdmin(\Illuminate\Database\Eloquent\Builder $query, Admin $user): void
     {
         if ($user->adminRole() === 'exam_manager') {
@@ -87,6 +91,7 @@ class Exam extends Model
             'starts_at' => 'date',
             'ends_at' => 'date',
             'duration_minutes' => 'integer',
+            'study_guide' => 'array',
         ];
     }
 
@@ -126,8 +131,10 @@ class Exam extends Model
             $chapterDigits = preg_replace('/\D+/', '', $chapterNo) ?: '999999';
 
             return sprintf(
-                '%s|%06d|%s|%s|%s',
+                '%010d|%s|%010d|%06d|%s|%s|%s',
+                $exam->subject?->priority ?? 0,
                 mb_strtolower($exam->subject?->name ?? ''),
+                $exam->chapter?->priority ?? 0,
                 (int) $chapterDigits,
                 mb_strtolower($chapterNo),
                 mb_strtolower($exam->chapter?->name ?? ''),

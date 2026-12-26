@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 
 class ExamAttempt extends Model
 {
@@ -51,5 +52,15 @@ class ExamAttempt extends Model
     public function giftAward(): HasOne
     {
         return $this->hasOne(GiftAward::class);
+    }
+
+    public static function giftPositions(Collection $attempts): array
+    {
+        return $attempts->sortBy([
+            ['score', 'desc'],
+            fn (self $first, self $second) => ($first->submitted_at?->getTimestamp() ?? PHP_INT_MAX)
+                <=> ($second->submitted_at?->getTimestamp() ?? PHP_INT_MAX),
+            ['id', 'asc'],
+        ])->values()->mapWithKeys(fn (self $attempt, int $index) => [$attempt->id => $index + 1])->all();
     }
 }

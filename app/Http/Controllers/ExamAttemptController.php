@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Models\ReferralCredit;
+use App\Routing\ExamUrls;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -52,8 +55,15 @@ class ExamAttemptController extends Controller
         ));
     }
 
-    public function show(string $examSlug): View
+    public function show(string $examSlug): View|RedirectResponse
     {
+        if (ExamUrls::enabled()) {
+            if (isset(ExamUrls::aliases()[$examSlug])) {
+                return redirect()->route('exams.show', ['examSlug' => $examSlug] + request()->query(), 301);
+            }
+            $examSlug = ExamUrls::stored($examSlug);
+        }
+
         $exam = Exam::findBySlug($examSlug) ?? abort(404);
 
         $exam->load(['academicClass', 'subject', 'chapter']);
@@ -85,7 +95,17 @@ class ExamAttemptController extends Controller
             }
         }
 
+        $guide = $questionCount && ($exam->study_guide['published'] ?? false) ? $exam->study_guide : null;
+        $related = $canViewQuestions ? collect() : Exam::query()
+            ->where('academic_class_id', $exam->academic_class_id)
+            ->where('subject_id', $exam->subject_id)
+            ->whereKeyNot($exam->id)
+            ->whereHas('questions')
+            ->orderByDesc('updated_at')->limit(4)->get(['id', 'slug', 'title']);
+
         return view('exams.show', compact(
+            'guide',
+            'related',
             'exam',
             'attemptStartedAt',
             'existingAttempt',
@@ -131,15 +151,62 @@ class ExamAttemptController extends Controller
         }
 
         try {
-            $attempt = ExamAttempt::create([
-                'exam_id' => $exam->id,
-                'user_id' => $request->user()->id,
-                'status' => 'graded',
-                'score' => 0,
-                'total_marks' => $exam->questions->sum('marks'),
-                'started_at' => $attemptStartedAt ?? now(),
-                'submitted_at' => now(),
-            ]);
+            $attempt = DB::transaction(function () use ($request, $exam, $attemptStartedAt) {
+                $attempt = ExamAttempt::create([
+                    'exam_id' => $exam->id,
+                    'user_id' => $request->user()->id,
+                    'status' => 'graded',
+                    'score' => 0,
+                    'total_marks' => $exam->questions->sum('marks'),
+                    'started_at' => $attemptStartedAt ?? now(),
+                    'submitted_at' => now(),
+                ]);
+
+                $score = 0;
+                $submittedAnswers = $request->input('answers', []);
+
+                foreach ($exam->questions as $question) {
+                    $selectedIds = collect($submittedAnswers[$question->id] ?? [])
+                        ->map(fn ($id) => (int) $id)
+                        ->sort()
+                        ->values();
+
+                    $correctIds = $question->options
+                        ->where('is_correct', true)
+                        ->pluck('id')
+                        ->sort()
+                        ->values();
+
+                    $isCorrect = $selectedIds->isNotEmpty() && $selectedIds->all() === $correctIds->all();
+                    $marksAwarded = $isCorrect ? $question->marks : 0;
+                    $score += $marksAwarded;
+
+                    if ($selectedIds->isEmpty()) {
+                        $attempt->answers()->create([
+                            'question_id' => $question->id,
+                            'question_option_id' => null,
+                            'is_correct' => false,
+                            'marks_awarded' => 0,
+                        ]);
+
+                        continue;
+                    }
+
+                    foreach ($selectedIds as $optionId) {
+                        $attempt->answers()->create([
+                            'question_id' => $question->id,
+                            'question_option_id' => $optionId,
+                            'is_correct' => $isCorrect,
+                            'marks_awarded' => $marksAwarded,
+                        ]);
+                    }
+                }
+
+                $attempt->update(['score' => $score]);
+                ReferralCredit::awardFor($request->user('web'));
+
+                return $attempt;
+            }, 3);
         } catch (QueryException $exception) {
             if (! $request->user()->is_admin && $existingAttempt = $this->existingAttemptForUser($exam, $request->user()->id)) {
                 $request->session()->forget($this->examSessionKey($exam));
@@ -152,47 +219,6 @@ class ExamAttemptController extends Controller
             throw $exception;
         }
 
-        $score = 0;
-        $submittedAnswers = $request->input('answers', []);
-
-        foreach ($exam->questions as $question) {
-            $selectedIds = collect($submittedAnswers[$question->id] ?? [])
-                ->map(fn ($id) => (int) $id)
-                ->sort()
-                ->values();
-
-            $correctIds = $question->options
-                ->where('is_correct', true)
-                ->pluck('id')
-                ->sort()
-                ->values();
-
-            $isCorrect = $selectedIds->isNotEmpty() && $selectedIds->all() === $correctIds->all();
-            $marksAwarded = $isCorrect ? $question->marks : 0;
-            $score += $marksAwarded;
-
-            if ($selectedIds->isEmpty()) {
-                $attempt->answers()->create([
-                    'question_id' => $question->id,
-                    'question_option_id' => null,
-                    'is_correct' => false,
-                    'marks_awarded' => 0,
-                ]);
-
-                continue;
-            }
-
-            foreach ($selectedIds as $optionId) {
-                $attempt->answers()->create([
-                    'question_id' => $question->id,
-                    'question_option_id' => $optionId,
-                    'is_correct' => $isCorrect,
-                    'marks_awarded' => $marksAwarded,
-                ]);
-            }
-        }
-
-        $attempt->update(['score' => $score]);
         $request->session()->forget($this->examSessionKey($exam));
 
         return redirect()->route('exam-attempts.result', $attempt);

@@ -24,10 +24,19 @@
                 @if ($schools->isEmpty())
                     <p class="muted">No schools added yet.</p>
                 @else
+                    <form id="activate-schools" method="POST" action="{{ route('admin.schools.activate-selected') }}" class="row" style="margin-bottom:16px">
+                        @csrf
+                        <span id="school-selection-count" aria-live="polite">0 selected</span>
+                        <button id="activate-selected" type="submit" disabled>Activate Selected</button>
+                        <button id="clear-school-selection" class="secondary-action small" type="button">Clear selection</button>
+                        <span class="muted">Select all selects the current page. Selections are kept across pages.</span>
+                        <div id="selected-school-inputs"></div>
+                    </form>
                     <div class="table-wrap">
                         <table id="schools-table" class="display admin-data-table">
                             <thead>
                                 <tr>
+                                    <th data-dt-order="disable"><input type="checkbox" id="select-page-schools" aria-label="Select all schools on this page" style="width:18px;height:18px"></th>
                                     <th>Title</th>
                                     <th>Address</th>
                                     <th>Status</th>
@@ -38,6 +47,7 @@
                             <tbody>
                                 @foreach ($schools as $school)
                                     <tr>
+                                        <td><input type="checkbox" class="school-select" value="{{ $school->id }}" aria-label="Select {{ $school->title }}" style="width:18px;height:18px"></td>
                                         <td>{{ $school->title }}</td>
                                         <td>{{ $school->address }}</td>
                                         <td>
@@ -140,4 +150,59 @@
     </div>
 @endsection
 
-@include('admin.academic.partials.scripts', ['tableId' => 'schools-table'])
+@include('admin.academic.partials.scripts', ['tableId' => 'schools-table', 'tableOrder' => [[1, 'asc']]])
+
+@push('scripts')
+<script>
+    $(function () {
+        const form = document.getElementById('activate-schools');
+        if (!form) return;
+        const selected = new Set();
+        const table = document.getElementById('schools-table');
+        const selectPage = document.getElementById('select-page-schools');
+        const sync = () => {
+            const boxes = Array.from(table.querySelectorAll('tbody .school-select'));
+            boxes.forEach(box => { box.checked = selected.has(box.value); });
+            const checked = boxes.filter(box => box.checked).length;
+            selectPage.checked = boxes.length > 0 && checked === boxes.length;
+            selectPage.indeterminate = checked > 0 && checked < boxes.length;
+            selectPage.disabled = boxes.length === 0;
+            document.getElementById('school-selection-count').textContent = selected.size + ' selected';
+            document.getElementById('activate-selected').disabled = selected.size === 0;
+        };
+        table.addEventListener('change', event => {
+            if (event.target.matches('.school-select')) {
+                if (event.target.checked) selected.add(event.target.value);
+                else selected.delete(event.target.value);
+                sync();
+            }
+        });
+        selectPage.addEventListener('change', () => {
+            table.querySelectorAll('tbody .school-select').forEach(box => {
+                if (selectPage.checked) selected.add(box.value);
+                else selected.delete(box.value);
+            });
+            sync();
+        });
+        document.getElementById('clear-school-selection').addEventListener('click', () => {
+            selected.clear();
+            sync();
+        });
+        $('#schools-table').on('draw.dt', sync);
+        form.addEventListener('submit', event => {
+            if (!selected.size) { event.preventDefault(); return; }
+            const inputs = document.getElementById('selected-school-inputs');
+            inputs.replaceChildren();
+            selected.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'school_ids[]';
+                input.value = id;
+                inputs.appendChild(input);
+            });
+            document.getElementById('activate-selected').disabled = true;
+        });
+        sync();
+    });
+</script>
+@endpush

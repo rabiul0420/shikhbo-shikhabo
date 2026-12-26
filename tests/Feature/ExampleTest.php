@@ -589,6 +589,21 @@ class ExampleTest extends TestCase
         ]);
         $exam->questions()->attach($question);
 
+        $this->get('/sitemap.xml')->assertDontSee('/exams/'.$exam->slug);
+        $this->get(route('exams.show', $exam))->assertOk()
+            ->assertSee('noindex, follow')->assertDontSee('adsbygoogle.js');
+        $this->actingAs($admin, 'admin')->get(route('admin.exams.guide', $exam))->assertOk();
+        $this->put(route('admin.exams.guide.save', $exam), ['published' => 1])
+            ->assertSessionHasErrors(['intro', 'samples', 'faq']);
+        $this->put(route('admin.exams.guide.save', $exam), [
+            'published' => 1, 'intro' => 'Chapter overview', 'topics' => 'Vocabulary', 'tips' => 'Review words',
+            'samples' => [['question' => 'Practice only', 'options' => "One\nTwo", 'answer' => 'One', 'explanation' => 'First']],
+            'faq' => [['question' => 'How?', 'answer' => 'Read aloud']],
+        ])->assertSessionHasNoErrors();
+        auth()->guard('admin')->logout();
+        $this->get(route('exams.show', $exam))->assertOk()->assertSee('Practice only')
+            ->assertSee('index, follow')->assertDontSee('Sitemap question?');
+
         $publishedBlog = \App\Models\Blog::create([
             'title_en' => 'Published Sitemap Post',
             'title_bn' => 'প্রকাশিত পোস্ট',
@@ -646,6 +661,7 @@ class ExampleTest extends TestCase
         $admin = Admin::factory()->create(['is_admin' => true]);
         $class = \App\Models\AcademicClass::create(['name' => 'Class 5']);
         $subject = \App\Models\Subject::create(['name' => 'Bangla']);
+        $subject->academicClasses()->attach($class);
         $chapter = \App\Models\Chapter::create([
             'academic_class_id' => $class->id,
             'subject_id' => $subject->id,
@@ -2315,10 +2331,10 @@ TEXT;
             'exam_id' => $exam->id,
             'user_id' => $pendingWinner->id,
             'status' => 'graded',
-            'score' => 8,
+            'score' => 10,
             'total_marks' => 10,
             'started_at' => now(),
-            'submitted_at' => now(),
+            'submitted_at' => now()->addSecond(),
         ]);
 
         \App\Models\GiftAward::create([
@@ -2344,6 +2360,15 @@ TEXT;
             ->assertSee('50 tk recharge')
             ->assertSee('Public Gift Exam')
             ->assertDontSee('Pending Gift Winner');
+
+        $pendingAttempt->giftAward()->update(['status' => 'given', 'position' => 1]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Public Gift Winner')
+            ->assertDontSee('Pending Gift Winner')
+            ->assertSee('gift-position-pill">1st</span>', false)
+            ->assertDontSee('gift-position-pill">2nd</span>', false);
     }
 
     public function test_exam_results_use_dense_positions_after_tied_scores(): void
@@ -2428,6 +2453,7 @@ TEXT;
             'is_admin' => false,
         ]);
         $subject = \App\Models\Subject::create(['name' => 'Math']);
+        $subject->academicClasses()->attach($class);
         $chapter = \App\Models\Chapter::create([
             'academic_class_id' => $class->id,
             'subject_id' => $subject->id,
@@ -2534,6 +2560,7 @@ TEXT;
             'is_admin' => false,
         ]);
         $subject = \App\Models\Subject::create(['name' => 'Math']);
+        $subject->academicClasses()->attach($class);
         $chapter = \App\Models\Chapter::create([
             'academic_class_id' => $class->id,
             'subject_id' => $subject->id,

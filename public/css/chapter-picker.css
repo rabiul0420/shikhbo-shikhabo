@@ -1,0 +1,24 @@
+.chapter-picker-field { display: grid; gap: 7px; min-width: 0; font-weight: 700; }
+.chapter-picker { min-width: 0; font-size: 14px; font-weight: 400; }
+.chapter-picker summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #334155; cursor: pointer; list-style: none; }
+.chapter-picker summary::-webkit-details-marker { display: none; }
+.chapter-picker summary:focus-visible, .chapter-picker button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.chapter-picker summary[aria-disabled="true"] { background: #f8fafc; color: #94a3b8; cursor: default; }
+.chapter-picker[open] summary { border-color: #3b82f6; box-shadow: 0 0 0 3px #eff6ff; }
+.chapter-picker-caption { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapter-picker-count { padding: 2px 8px; border-radius: 20px; background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 800; }
+.chapter-picker-count[hidden], select[data-chapter-picker][hidden] { display: none; }
+.chapter-picker-arrow { font-size: 19px; }
+.chapter-picker[open] .chapter-picker-arrow { transform: rotate(180deg); }
+.chapter-picker-panel { margin-top: 7px; padding: 12px; border: 1px solid #dbe3ed; border-radius: 10px; background: #fff; box-shadow: 0 8px 22px #0f172a0d; }
+.chapter-picker .chapter-picker-search { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #dbe3ed; border-radius: 7px; font-size: 14px; }
+.chapter-picker-toolbar, .chapter-picker-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; }
+.chapter-picker button { min-height: 30px; padding: 4px 8px; border: 0; border-radius: 5px; background: #eff6ff; color: #2563eb; font-size: 12px; font-weight: 700; cursor: pointer; }
+.chapter-picker button:disabled { opacity: .4; cursor: default; }
+.chapter-picker-options { max-height: 210px; overflow-y: auto; overscroll-behavior: contain; }
+.chapter-picker-options label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.chapter-picker-options label:hover, .chapter-picker-options label:has(input:checked) { background: #eff6ff; }
+.chapter-picker-options input[type="checkbox"] { flex: 0 0 17px; width: 17px; height: 17px; margin: 2px 0 0; accent-color: #2563eb; }
+.chapter-picker-options span { overflow-wrap: anywhere; }
+.chapter-picker-footer { margin-top: 6px; padding-bottom: 0; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; }
+.chapter-picker-empty { padding: 12px 8px; color: #64748b; font-size: 13px; }

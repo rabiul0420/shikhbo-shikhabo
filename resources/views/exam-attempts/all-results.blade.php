@@ -61,7 +61,7 @@
             <span class="eyebrow">All Result</span>
             <h1>{{ $exam->title }}</h1>
             <p class="muted">
-                {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter->display_name }}
+                {{ $exam->academicClass->name }} / {{ $exam->subject->name }} / {{ $exam->chapter_names }}
             </p>
         </div>
         <div class="result-total">

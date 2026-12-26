@@ -85,6 +85,7 @@
                     <div>
                         <span class="eyebrow">List</span>
                         <h2>Subject List</h2>
+                        <p class="muted">Change the sort order below and click Save. Lower numbers appear first.</p>
                     </div>
                 </div>
 
@@ -94,6 +95,7 @@
                             <tr>
                                 <th>Name</th>
                                 <th>Class</th>
+                                <th>Sort order</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -102,6 +104,7 @@
                                 <tr>
                                     <td>{{ $subject->name }}</td>
                                     <td>{{ $subject->academicClasses->pluck('name')->implode(', ') ?: 'Unassigned' }}</td>
+                                    @include('admin.academic.partials.priority', ['item' => $subject, 'type' => 'subjects'])
                                     <td>
                                         @if ($subject->canBeManagedBy(auth()->user()))
 <div class="table-actions">
@@ -138,6 +141,10 @@
                         <label>
                             Subject name
                             <input name="name" value="{{ old('name') }}" placeholder="Mathematics">
+                        </label>
+                        <label>
+                            Sort order
+                            <input type="number" name="priority" min="0" max="4294967295" step="1" value="{{ old('priority', 0) }}" required>
                         </label>
                         <fieldset class="class-picker" data-class-picker>
                             <legend>Classes</legend>
@@ -189,6 +196,10 @@
                                 Subject name
                                 <input name="name" value="{{ old('name', $subject->name) }}">
                             </label>
+                            <label>
+                                Sort order
+                                <input type="number" name="priority" min="0" max="4294967295" step="1" value="{{ old('priority', $subject->priority) }}" required>
+                            </label>
                             <fieldset class="class-picker" data-class-picker>
                                 <legend>Classes</legend>
                                 <div class="class-picker-grid">
@@ -218,7 +229,7 @@
     </div>
 @endsection
 
-@include('admin.academic.partials.scripts', ['tableId' => 'subjects-table'])
+@include('admin.academic.partials.scripts', ['tableId' => 'subjects-table', 'tableOrder' => [[2, 'asc'], [0, 'asc']]])
 
 @push('scripts')
     <script>

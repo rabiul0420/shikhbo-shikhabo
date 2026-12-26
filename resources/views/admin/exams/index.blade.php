@@ -1,6 +1,7 @@
 @extends('layouts.app', ['title' => 'Exam'])
 
 @push('styles')
+    <link rel="stylesheet" href="{{ asset('css/chapter-picker.css') }}">
     <link rel="stylesheet" href="https://cdn.datatables.net/2.3.8/css/dataTables.dataTables.min.css">
     <style>
         .filter-row { margin-bottom: 12px; }
@@ -94,11 +95,11 @@
                             <input name="title" value="{{ old('title') }}" placeholder="Write exam title">
                         </label>
                         <label>
-                            Start date
+                            Start date (optional)
                             <input type="date" name="starts_at" value="{{ old('starts_at') }}">
                         </label>
                         <label>
-                            Deadline
+                            End date (optional)
                             <input type="date" name="ends_at" value="{{ old('ends_at') }}">
                         </label>
                         <label>
@@ -135,12 +136,9 @@
                                 @endforeach
                             </select>
                         </label>
-                        <label>
-                            Oddhay / Chapter
-                            <select id="exam-chapter" class="js-exam-chapter" name="chapter_id" data-selected-chapter="{{ old('chapter_id') }}" disabled>
+                        <div class="chapter-picker-field"><span>Chapters</span><select id="exam-chapter" class="js-exam-chapter" name="chapter_ids[]" data-chapter-picker aria-label="Chapters" multiple size="5" data-selected-chapter='@json(old("chapter_ids", old("chapter_id") ? [old("chapter_id")] : []))' disabled>
                                 <option value="">Select class and subject first</option>
-                            </select>
-                        </label>
+                            </select></div>
                         <label>
                             Question selection
                             <select class="js-question-selection-mode" name="question_selection_mode">
@@ -184,11 +182,11 @@
                             <input name="title" placeholder="Write exam title">
                         </label>
                         <label>
-                            Start date
+                            Start date (optional)
                             <input type="date" name="starts_at">
                         </label>
                         <label>
-                            Deadline
+                            End date (optional)
                             <input type="date" name="ends_at">
                         </label>
                         <label>
@@ -225,12 +223,9 @@
                                 @endforeach
                             </select>
                         </label>
-                        <label>
-                            Oddhay / Chapter
-                            <select class="js-exam-chapter" name="chapter_id" disabled>
+                        <div class="chapter-picker-field"><span>Chapters</span><select class="js-exam-chapter" name="chapter_ids[]" data-chapter-picker aria-label="Chapters" multiple size="5" disabled>
                                 <option value="">Select class and subject first</option>
-                            </select>
-                        </label>
+                            </select></div>
                         <label>
                             Question selection
                             <select class="js-question-selection-mode" name="question_selection_mode">
@@ -260,6 +255,7 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/chapter-picker.js') }}"></script>
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/2.3.8/js/dataTables.min.js"></script>
     <script>
@@ -350,6 +346,7 @@
                     $chapterField.empty().append($('<option>', {
                         value: '',
                         text,
+                        disabled: true,
                     }));
                 }
 
@@ -390,6 +387,9 @@
                 }
 
                 function loadChapterOptions($form, selectedQuestionIds = []) {
+                    const version = ($form.data('chapter-version') || 0) + 1;
+                    $form.data('chapter-version', version);
+                    $form.data('question-version', ($form.data('question-version') || 0) + 1);
                     filterSubjectOptions($form);
                     const $classField = $form.find('.js-exam-class, #exam-class');
                     const $subjectField = $form.find('.js-exam-subject, #exam-subject');
@@ -405,15 +405,17 @@
                         return;
                     }
 
-                    const selectedChapter = String($chapterField.data('selected-chapter') || '');
+                    const selectedChapter = ($chapterField.data('selected-chapter') || []).map(String);
 
                     setChapterPlaceholder($chapterField, 'Loading chapters...');
+                    setQuestionsPlaceholder($questionsField, 'Select chapters first');
                     $chapterField.prop('disabled', true);
 
                     $.getJSON(chapterOptionsUrl, {
                         academic_class_id: selectedClass,
                         subject_id: selectedSubject,
                     }).done(function (response) {
+                        if ($form.data('chapter-version') !== version) return;
                         const chapters = response.chapters || [];
 
                         setChapterPlaceholder($chapterField, chapters.length ? 'Select oddhay / chapter' : 'No chapter found');
@@ -425,15 +427,16 @@
                             }).attr('data-chapter-name', chapter.name));
                         });
 
-                        if (selectedChapter && $chapterField.find('option[value="' + selectedChapter + '"]').length) {
+                        if (selectedChapter.length) {
                             $chapterField.val(selectedChapter);
                         } else {
-                            $chapterField.data('selected-chapter', '');
+                            $chapterField.data('selected-chapter', []);
                         }
 
                         $chapterField.prop('disabled', chapters.length === 0);
                         loadQuestionOptions($form, selectedQuestionIds);
                     }).fail(function () {
+                        if ($form.data('chapter-version') !== version) return;
                         setChapterPlaceholder($chapterField, 'Could not load chapters');
                         $chapterField.prop('disabled', true);
                         setQuestionsPlaceholder($questionsField, 'Could not load questions');
@@ -441,16 +444,18 @@
                 }
 
                 function loadQuestionOptions($form, selectedQuestionIds = []) {
+                    const version = ($form.data('question-version') || 0) + 1;
+                    $form.data('question-version', version);
                     const $classField = $form.find('.js-exam-class, #exam-class');
                     const $subjectField = $form.find('.js-exam-subject, #exam-subject');
                     const $chapterField = $form.find('.js-exam-chapter, #exam-chapter');
                     const $questionsField = $form.find('.js-exam-questions, #exam-questions');
                     const selectedClass = $classField.val();
                     const selectedSubject = $subjectField.val();
-                    const selectedChapter = $chapterField.val();
+                    const selectedChapter = $chapterField.val() || [];
                     const selectedIds = (selectedQuestionIds || []).map(String);
 
-                    if (! selectedClass || ! selectedSubject || ! selectedChapter) {
+                    if (! selectedClass || ! selectedSubject || ! selectedChapter.length) {
                         setQuestionsPlaceholder($questionsField, 'Select class, subject, and chapter first');
                         return;
                     }
@@ -460,8 +465,9 @@
                     $.getJSON(questionOptionsUrl, {
                         academic_class_id: selectedClass,
                         subject_id: selectedSubject,
-                        chapter_id: selectedChapter,
+                        chapter_ids: selectedChapter,
                     }).done(function (response) {
+                        if ($form.data('question-version') !== version) return;
                         const questions = response.questions || [];
 
                         $questionsField.empty();
@@ -479,6 +485,7 @@
                             }));
                         });
                     }).fail(function () {
+                        if ($form.data('question-version') !== version) return;
                         setQuestionsPlaceholder($questionsField, 'Could not load questions');
                     });
                 }
@@ -511,7 +518,7 @@
                     if ($(this).is('.js-exam-class, #exam-class')) {
                         filterSubjectOptions($form);
                     }
-                    $form.find('.js-exam-chapter, #exam-chapter').data('selected-chapter', '');
+                    $form.find('.js-exam-chapter, #exam-chapter').data('selected-chapter', []);
                     loadChapterOptions($form);
                 });
 
@@ -548,7 +555,7 @@
                             $form.find('[name="third_prize"]').val(exam.third_prize || '');
                             $form.find('[name="academic_class_id"]').val(exam.academic_class_id || '');
                             $form.find('[name="subject_id"]').val(exam.subject_id || '');
-                            $form.find('[name="chapter_id"]').data('selected-chapter', exam.chapter_id || '');
+                            $form.find('.js-exam-chapter').data('selected-chapter', exam.chapter_ids || []);
                             $form.find('[name="question_selection_mode"]').val('manual');
                             $form.find('[name="random_question_count"]').val(exam.questions_count || '');
                             toggleQuestionSelectionMode($form);

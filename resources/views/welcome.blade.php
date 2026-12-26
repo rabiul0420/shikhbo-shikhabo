@@ -1,7 +1,7 @@
 @extends('layouts.app', [
-    'title' => __('site.home.seo_title'),
-    'description' => __('site.home.seo_description'),
-    'keywords' => __('site.home.seo_keywords'),
+    'title' => __('site.home.seo_title', ['site_name' => site_name()]),
+    'description' => __('site.home.seo_description', ['site_name' => site_name()]),
+    'keywords' => __('site.home.seo_keywords', ['site_name' => site_name()]),
     'canonical' => route('home'),
     'robots' => 'index, follow',
 ])
@@ -220,6 +220,11 @@
             padding: 52px 0;
         }
 
+        .prize-opportunities { background: linear-gradient(180deg, #fffbeb, #fff); border-top: 1px solid #f3d995; border-bottom: 1px solid #f3d995; }
+        .prize-opportunities .exam-card-class { color: #854d0e; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+        .prize-opportunities .section-intro { margin-bottom: 0; }
+        .prize-opportunities .status-section-head { margin-bottom: 20px; }
+
         .home-section-alt {
             background:
                 linear-gradient(180deg, rgba(14, 165, 233, .05), rgba(5, 150, 105, .05)),
@@ -404,6 +409,12 @@
             justify-content: flex-end;
         }
 
+        .class-section-footer {
+            display: flex;
+            justify-content: center;
+            padding: 4px 16px 20px;
+        }
+
         .button.class-view-all {
             min-height: 36px;
             padding: 8px 16px;
@@ -412,7 +423,8 @@
             background: linear-gradient(135deg, #0ea5e9, #059669);
             color: #fff;
             box-shadow: 0 10px 22px rgba(5, 150, 105, .22);
-            white-space: nowrap;
+            white-space: normal;
+            text-align: center;
         }
 
         .button.class-view-all:hover {
@@ -776,179 +788,131 @@
         }
 
         .gift-winners-section {
-            position: relative;
             display: grid;
-
-            gap: 14px;
-            margin-top: 8px;
-            padding: 22px;
-            border: 1px solid #f4c27a;
+            gap: 18px;
+            margin-top: 36px;
+            padding: clamp(16px, 3vw, 28px);
+            border: 1px solid #e4b65e;
+            border-top: 4px solid #d3982c;
             border-radius: 22px;
-            background: linear-gradient(135deg, #fff7ed, #f0fdf4);
+            background: linear-gradient(135deg, #fff1d1, #fffaf0 55%, #edf8f2);
+            box-shadow: 0 10px 28px rgba(128, 87, 24, .10);
         }
 
+        .gift-winners-section .eyebrow { color: #875014; }
+
+        .gift-winners-section h2 {
+            color: #392509;
+            font-size: clamp(22px, 3vw, 28px);
+        }
+
+        .gift-winners-section .status-running {
+            border: 1px solid #efcd87;
+            background: #ffedbf;
+            color: #6b3908;
+        }
+
+        .gift-winners-section .site-carousel-slide {
+            display: flex;
+            flex-basis: 100%;
+        }
+
+        .gift-winners-section .site-carousel-controls[hidden] { display: none; }
+
+        @media (min-width: 760px) {
+            .gift-winners-section .site-carousel-slide:not(:only-child) {
+                flex-basis: calc((100% - 16px) / 2);
+            }
+        }
 
         .gift-winner-card {
-            position: relative;
             display: grid;
-
-            gap: 8px;
-            height: 100%;
-            padding: 16px;
-            border: 1px solid #f1d39b;
+            grid-template-rows: auto auto 1fr auto;
+            gap: 14px;
+            width: 100%;
+            min-width: 0;
+            padding: clamp(14px, 2vw, 20px);
+            border: 1px solid #e9dfcd;
             border-radius: 16px;
-            background: rgba(255, 255, 255, .92);
-
+            background: #fff;
+            box-shadow: 0 3px 8px rgba(70, 52, 25, .06);
+            overflow-wrap: anywhere;
         }
 
+        .gift-winner-meta,
         .gift-winner-head {
-            display: contents;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
-        .gift-winner-head > div {
-            display: contents;
-        }
+        .gift-winner-meta { flex-wrap: wrap; }
+        .gift-winner-head > div { min-width: 0; }
 
         .gift-winner-photo {
-            grid-area: photo;
-            position: relative;
-            display: inline-grid;
+            display: grid;
+            flex: 0 0 56px;
             place-items: center;
-            width: 156px;
-            height: 156px;
-            border-radius: 50%;
-
-            border: 1px solid #f1d39b;
-            background: #eef6ff;
-            color: #2563eb;
-            font-size: 21px;
-
-            font-weight: 900;
-            box-shadow: 0 0 0 1px #e4c475, 0 16px 28px rgba(31, 45, 61, .14);
+            width: 56px;
+            height: 56px;
             overflow: hidden;
-        }
-
-        .gift-winner-photo::after {
-            content: "";
-            position: absolute;
-            inset: 8px;
-            border-radius: inherit;
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,.55);
-            pointer-events: none;
+            border: 1px solid #f0d9ae;
+            border-radius: 50%;
+            background: #fff4dc;
+            color: #875014;
+            font-size: 22px;
+            font-weight: 800;
         }
 
         .gift-winner-photo img {
+            display: block;
             width: 100%;
             height: 100%;
             object-fit: cover;
         }
 
         .gift-winner-card h3 {
-            grid-area: name;
-            position: relative;
             margin: 0;
-            color: #1f2d3d;
-            font-size: 26px;
-            line-height: 1.2;
-            z-index: 1;
+            color: #182638;
+            font-size: 19px;
+            line-height: 1.35;
         }
 
-        .gift-winner-meta {
-            grid-area: meta;
-            position: relative;
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            flex-wrap: wrap;
-            z-index: 1;
+        .gift-winner-meta .gift-position-pill {
+            background: #fff4dc;
+            color: #875014;
         }
 
-        .gift-position-pill {
-            background: #fff4d6;
-            border: 1px solid #f3c961;
-            color: #8a4b00;
+        .gift-winner-meta .gift-given-pill {
+            background: #e8f7ee;
+            color: #166441;
         }
 
-        .gift-given-pill {
-            border: 1px solid #b7ead4;
-        }
-
-        .gift-name {
-            grid-area: gift;
-            position: relative;
-            width: fit-content;
-            max-width: 100%;
-            padding: 11px 14px;
-            border: 1px solid #f3c961;
-            background: #fff8e6;
-            color: #8a4b00;
-            font-size: 18px;
-            font-weight: 900;
-            margin-bottom: 0;
-            overflow-wrap: anywhere;
-            z-index: 1;
-        }
-
-        .gift-school {
-            grid-area: school;
-            position: relative;
-            margin-bottom: 0;
+        .gift-winner-card .gift-school,
+        .gift-winner-card .gift-winner-details {
+            margin: 0;
             font-size: 14px;
-            z-index: 1;
+            line-height: 1.55;
         }
 
-        .gift-winner-details {
-            grid-area: details;
-            position: relative;
-            margin-bottom: 0;
-            z-index: 1;
+        .gift-winner-card .gift-school { margin-top: 3px; }
+
+        .gift-winner-card .gift-winner-details {
+            padding-top: 12px;
+            border-top: 1px solid #eee8de;
         }
 
-        .gift-slider-control {
-            position: absolute;
-            top: 50%;
-            z-index: 2;
-            width: 38px;
-            height: 50px;
-            min-height: 50px;
-            padding: 0;
-            border: 1px solid #dfc37e;
-            background: #ffffff;
-            color: #8a4b00;
-            font-size: 28px;
-            line-height: 1;
-            box-shadow: 0 9px 22px rgba(31,45,61,.1);
-            transform: translateY(-50%);
-        }
-
-        .gift-slider-control:hover {
-            background: #fff8e6;
-            color: #663700;
-        }
-
-        .gift-slider-prev { left: 0; }
-        .gift-slider-next { right: 0; }
-
-        .gift-slider-dots {
-            display: flex;
-            justify-content: center;
-            gap: 6px;
-            margin-top: 12px;
-        }
-
-        .gift-slider-dot {
-            width: 8px;
-            height: 8px;
-            border: 0;
-            border-radius: 999px;
-            background: #d7c7a6;
-            cursor: pointer;
-            transition: width .18s ease, background .18s ease;
-        }
-
-        .gift-slider-dot.is-active {
-            width: 20px;
-            background: #20a16b;
+        .gift-winner-card .gift-name {
+            justify-self: start;
+            max-width: 100%;
+            margin: 0;
+            padding: 7px 12px;
+            border: 1px solid #eab752;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #ffe3a0, #ffefc7);
+            color: #6b3908;
+            font-size: 15px;
+            font-weight: 800;
         }
 
         @media (max-width: 1020px) {
@@ -984,6 +948,16 @@
             .site-carousel-slide { flex-basis: 85%; }
 
         }
+        .home-referral {
+            padding-block: clamp(24px, 4vw, 44px);
+            background: #ecfdf5;
+            color: #064e3b;
+            border-bottom: 1px solid #a7f3d0;
+            scroll-margin-top: 6rem;
+        }
+        .home-referral h2 { margin: 0 0 8px; }
+        .home-referral p { max-width: 62ch; margin: 0 0 18px; }
+        .home-referral-actions { display: flex; flex-wrap: wrap; gap: 10px; }
     </style>
 @endpush
 
@@ -996,6 +970,8 @@
             'upcoming' => __('site.home.upcoming'),
         ];
         $featuredStatuses = ['running', 'upcoming'];
+        $prizeExams = $examGroups['running']->concat($examGroups['upcoming'])
+            ->filter(fn ($exam) => $exam->hasPrizes() && (! $exam->ends_at || $exam->ends_at->gte(today())));
         $whyNumbers = app()->getLocale() === 'bn'
             ? ['০১', '০২', '০৩', '০৪']
             : ['01', '02', '03', '04'];
@@ -1009,7 +985,7 @@
             <div class="home-hero-copy">
                 <div class="home-brand-mark">
                     <img src="{{ asset('logo.svg') }}" alt="" aria-hidden="true">
-                    <strong>Bd ModelTest</strong>
+                    <strong>{{ site_name() }}</strong>
                 </div>
                 <h1 id="home-hero-title">{{ __('site.home.hero_title') }}</h1>
                 <p>{{ __('site.home.hero_text') }}</p>
@@ -1020,6 +996,7 @@
                             <a class="button ghost" href="{{ route('admin.exams.index') }}">{{ __('site.home.manage_exams') }}</a>
                         @else
                             <a class="button ghost" href="{{ route('custom-exams.create') }}">{{ __('site.home.custom_exam') }}</a>
+                            <a class="button referral-earn" href="{{ route('profile.referrals') }}">{{ __('referrals.earn') }}</a>
                         @endif
                     @else
                         <a class="button ghost" href="{{ route('register') }}">{{ __('site.home.create_account') }}</a>
@@ -1055,6 +1032,21 @@
         </div>
     </section>
 
+    @guest('web')
+        <section id="referral-program" class="home-referral" aria-labelledby="referral-program-title">
+            <div class="shell">
+                <h2 id="referral-program-title">{{ __('referrals.reward_heading') }}</h2>
+                <p>{{ __('referrals.guest_description') }}</p>
+                <div class="home-referral-actions">
+                    <a class="button referral-earn" href="{{ route('login', ['redirect_to' => route('profile.referrals', [], false)]) }}">
+                        {{ __('referrals.login_to_share') }}
+                    </a>
+                    <a class="button ghost" href="{{ route('register') }}">{{ __('site.home.create_account') }}</a>
+                </div>
+            </div>
+        </section>
+    @endguest
+
     <section id="why-choose" class="home-section home-section-alt" aria-labelledby="why-choose-title">
         <div class="shell">
             <div class="section-intro">
@@ -1087,6 +1079,25 @@
         </div>
     </section>
 
+    @if ($prizeExams->isNotEmpty())
+        <section id="prize-opportunities" class="home-section prize-opportunities" aria-labelledby="prize-opportunities-title">
+            <div class="shell">
+                <div class="status-section-head">
+                    <div class="section-intro">
+                        <span class="eyebrow">{{ __('site.home.prize_eyebrow') }}</span>
+                        <h2 id="prize-opportunities-title">{{ __('site.home.prize_title') }}</h2>
+                        <p>{{ __('site.home.prize_description') }}</p>
+                    </div>
+                    <span class="prize-offer-badge">{{ __('site.home.exam_count', ['count' => $prizeExams->count()]) }}</span>
+                </div>
+                <div class="exam-card-grid">
+                    @foreach ($prizeExams as $exam)
+                        @include('partials.exam-card', ['exam' => $exam, 'status' => $exam->isCurrentlyRunning() ? 'running' : 'upcoming', 'showAcademicClass' => true])
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
     <section id="featured-exams" class="home-section" aria-labelledby="featured-exams-title">
         <div class="shell">
             <div class="exam-toolbar">
@@ -1187,7 +1198,7 @@
             @endif
 
             @if ($givenGiftAwards->isNotEmpty())
-                <section id="gift-winners" class="gift-winners-section" aria-labelledby="gift-winners-title" style="margin-top: 36px;">
+                <section id="gift-winners" class="gift-winners-section" aria-labelledby="gift-winners-title">
                     <div class="status-section-head">
                         <div>
                             <span class="eyebrow">{{ __('site.home.gift_eyebrow') }}</span>
@@ -1196,14 +1207,14 @@
                         <span class="pill status-running">{{ __('site.home.gift_count', ['count' => $givenGiftAwards->count()]) }}</span>
                     </div>
 
-                    <div class="site-carousel" data-carousel data-autoplay="5000">
+                    <div class="site-carousel" data-carousel data-autoplay="5000" data-hide-controls-when-static>
                         <div class="site-carousel-track" data-carousel-track tabindex="0">
                             @foreach ($givenGiftAwards as $award)
                                 <div class="site-carousel-slide">
                                     <article class="gift-winner-card">
                                         <div class="gift-winner-meta">
-                                            <span class="pill">{{ $award->position }}{{ app()->getLocale() === 'bn' ? ($award->position === 1 ? 'ম' : ($award->position === 2 ? 'য়' : ($award->position === 3 ? 'য়' : 'তম'))) : ($award->position === 1 ? 'st' : ($award->position === 2 ? 'nd' : ($award->position === 3 ? 'rd' : 'th'))) }}</span>
-                                            <span class="pill published">{{ __('site.home.gift_given') }}</span>
+                                            <span class="pill gift-position-pill">{{ app()->getLocale() === 'bn' ? '১ম' : '1st' }}</span>
+                                            <span class="pill gift-given-pill">{{ __('site.home.gift_given') }}</span>
                                         </div>
 
                                         <div class="gift-winner-head">
@@ -1229,7 +1240,7 @@
                                                 <p class="muted gift-school">{{ $winner->school->title ?? __('site.home.school_missing') }}</p>
                                             </div>
                                         </div>
-                                        <p class="muted">
+                                        <p class="muted gift-winner-details">
                                             {{ $award->attempt->user->academicClass->name ?? '-' }}
                                             / {{ $award->attempt->exam->title }}
                                         </p>
@@ -1306,7 +1317,7 @@
             </div>
             <div class="faq-list">
                 <details class="faq-item" open>
-                    <summary>{{ __('site.home.faq_1_q') }}</summary>
+                    <summary>{{ __('site.home.faq_1_q', ['site_name' => site_name()]) }}</summary>
                     <p>{{ __('site.home.faq_1_a') }}</p>
                 </details>
                 <details class="faq-item">
@@ -1364,6 +1375,7 @@
                 const track = carousel.querySelector('[data-carousel-track]');
                 const prevBtn = carousel.querySelector('[data-carousel-prev]');
                 const nextBtn = carousel.querySelector('[data-carousel-next]');
+                const controls = carousel.querySelector('.site-carousel-controls');
                 const dotsWrap = carousel.querySelector('[data-carousel-dots]');
                 const slides = Array.from(carousel.querySelectorAll('.site-carousel-slide'));
                 if (!track || slides.length === 0) return;
@@ -1390,6 +1402,9 @@
 
                 const updateUi = () => {
                     const max = maxIndex();
+                    if (controls && carousel.hasAttribute('data-hide-controls-when-static')) {
+                        controls.hidden = max === 0;
+                    }
                     if (prevBtn) prevBtn.disabled = index <= 0;
                     if (nextBtn) nextBtn.disabled = index >= max;
 

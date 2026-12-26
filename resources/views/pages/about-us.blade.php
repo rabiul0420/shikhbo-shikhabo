@@ -1,6 +1,6 @@
 @extends('layouts.app', [
-    'title' => 'About Bd ModelTest',
-    'description' => 'Learn about Bd ModelTest, an online learning and exam practice platform for students, teachers, coaching centers, and admins.',
+    'title' => 'About ' . site_name(),
+    'description' => 'Learn about ' . site_name() . ', an online learning and exam practice platform for students, teachers, coaching centers, and admins.',
     'canonical' => route('about-us'),
 ])
 
@@ -8,14 +8,14 @@
     <div class="page-head">
         <div>
             <h1>About Us</h1>
-            <p class="muted">Learn more about Bd ModelTest.</p>
+            <p class="muted">Learn more about {{ site_name() }}.</p>
         </div>
     </div>
 
     <section class="panel content-panel">
-        <h2>Bd ModelTest</h2>
+        <h2>{{ site_name() }}</h2>
         <p>
-            Bd ModelTest is an online learning and exam practice platform built to help students prepare chapter-wise,
+            {{ site_name() }} is an online learning and exam practice platform built to help students prepare chapter-wise,
             subject-wise, and class-wise.
         </p>
         <p>
@@ -26,7 +26,7 @@
 
         <h2>Our Mission</h2>
         <p>
-            We believe regular practice helps students build confidence. Bd ModelTest is designed to make that practice
+            We believe regular practice helps students build confidence. {{ site_name() }} is designed to make that practice
             easier by keeping learning materials organized and making exams available whenever students are ready to attempt
             them.
         </p>
@@ -52,7 +52,7 @@
         <h2>Why It Matters</h2>
         <p>
             Good exam preparation is not only about memorizing answers. It is about repeated practice, understanding weak
-            areas, and improving step by step. Bd ModelTest aims to support that habit with a simple digital system for
+            areas, and improving step by step. {{ site_name() }} aims to support that habit with a simple digital system for
             practice and assessment.
         </p>
 

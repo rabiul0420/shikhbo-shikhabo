@@ -110,8 +110,9 @@
                     </label>
                 @else
                     <label>
-                        Mobile Number
-                        <input type="tel" name="phone" value="{{ old('phone') }}" placeholder="01XXXXXXXXX" autofocus>
+                        Mobile Number or Email
+                        <input type="text" name="phone" value="{{ old('phone') }}" autocomplete="username" placeholder="01XXXXXXXXX" aria-describedby="student-login-help" autofocus>
+                        <small id="student-login-help">Use your account email if you haven't registered a mobile number.</small>
                     </label>
                 @endif
                 <label>
@@ -125,6 +126,7 @@
                 <button type="submit">Login</button>
             </form>
             @unless ($isAdminLogin)
+                <p class="auth-register-link"><a href="{{ localized_route('password.request') }}">{{ app()->getLocale() === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?' }}</a></p>
                 <p class="muted auth-register-link">No account yet? <a href="{{ route('register') }}"><strong>Create account</strong></a>.</p>
             @endunless
         </section>

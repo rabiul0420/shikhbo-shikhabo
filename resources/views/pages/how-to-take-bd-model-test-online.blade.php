@@ -1,7 +1,7 @@
 @extends('layouts.app', [
     'title' => __('site.how_to.seo_title'),
-    'description' => __('site.how_to.seo_description'),
-    'keywords' => __('site.how_to.seo_keywords'),
+    'description' => __('site.how_to.seo_description', ['site_name' => site_name()]),
+    'keywords' => __('site.how_to.seo_keywords', ['site_name' => site_name()]),
     'canonical' => route('how-to-take-bd-model-test-online'),
     'robots' => 'index, follow',
     'schemaExtra' => [
@@ -9,7 +9,7 @@
             '@type' => 'HowTo',
             '@id' => route('how-to-take-bd-model-test-online') . '#howto',
             'name' => __('site.how_to.title'),
-            'description' => __('site.how_to.seo_description'),
+            'description' => __('site.how_to.seo_description', ['site_name' => site_name()]),
             'url' => route('how-to-take-bd-model-test-online'),
             'inLanguage' => app()->getLocale(),
             'step' => [

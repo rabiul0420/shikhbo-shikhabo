@@ -43,6 +43,12 @@ class AuthController extends Controller
             'is_admin' => $isAdminLogin,
         ];
 
+        if (! $isAdminLogin && filter_var($credentials['phone'], FILTER_VALIDATE_EMAIL)) {
+            $credentials['email'] = $credentials['phone'];
+            unset($credentials['phone']);
+            $credentials[] = fn ($query) => $query->where(fn ($query) => $query->whereNull('phone')->orWhere('phone', ''));
+        }
+
         $guard = $isAdminLogin ? 'admin' : 'web';
         if (! Auth::guard($guard)->attempt($credentials, $request->boolean('remember'))) {
             return back()
@@ -64,7 +70,7 @@ class AuthController extends Controller
         return redirect()->intended(route('home'));
     }
 
-    public function showRegister(): View
+    public function showRegister(Request $request): View
     {
         $classes = AcademicClass::query()
             ->ordered()
@@ -75,7 +81,13 @@ class AuthController extends Controller
             ->orderBy('title')
             ->get();
 
-        return view('auth.register', compact('classes', 'schools'));
+        $referralCode = $request->query('ref');
+
+        return view('auth.register', [
+            'classes' => $classes,
+            'schools' => $schools,
+            'referralCode' => is_string($referralCode) ? $referralCode : null,
+        ]);
     }
 
     public function register(Request $request): RedirectResponse
@@ -87,7 +99,15 @@ class AuthController extends Controller
             'academic_class_id' => ['required', 'exists:academic_classes,id'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'referral_code' => ['bail', 'nullable', 'uuid', 'exists:students,referral_code'],
+        ], [
+            'referral_code.uuid' => __('referrals.invalid'),
+            'referral_code.exists' => __('referrals.invalid'),
         ]);
+
+        $referrerId = isset($data['referral_code'])
+            ? Student::query()->where('referral_code', $data['referral_code'])->value('id')
+            : null;
 
         $schoolName = trim($data['school_name']);
         $school = School::query()
@@ -106,7 +126,7 @@ class AuthController extends Controller
             ? $this->storeProfilePhoto($request)
             : null;
 
-        $user = Student::create([
+        $user = new Student([
             'name' => $data['name'],
             'email' => $this->internalEmailForPhone($data['phone']),
             'phone' => $data['phone'],
@@ -116,6 +136,8 @@ class AuthController extends Controller
             'password' => $data['password'],
             'is_admin' => false,
         ]);
+        $user->referred_by_id = $referrerId;
+        $user->save();
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
@@ -125,7 +147,27 @@ class AuthController extends Controller
 
     public function profile(): View
     {
-        return view('profile.show');
+        return view('profile.show', [
+            'referralBalance' => auth('web')->user()->referralBalance(),
+        ]);
+    }
+
+    public function referrals(Request $request): View
+    {
+        $student = $request->user('web');
+        $code = $student->referralCode();
+        $credits = $student->referralCredits()->toBase()
+            ->selectRaw('COUNT(*) AS referral_count, COALESCE(SUM(amount_taka), 0) AS referral_balance')
+            ->first();
+
+        $paid = $student->referralPaid();
+        return view('profile.referrals', [
+            'referralPaid' => $paid,
+            'referralCode' => $code,
+            'referralLink' => route('register', ['ref' => $code]),
+            'referralCount' => (int) $credits->referral_count,
+            'referralBalance' => (int) $credits->referral_balance - $paid,
+        ]);
     }
 
     public function editProfile(): View
